@@ -10,13 +10,13 @@ Space junk maps usually draw each object as at least one pixel. With the whole E
 
 - Drag the divider between the one-pixel-minimum map and true area.
 - Boost the brightness evenly until something shows, which keeps relative density right.
-- Zoom from geostationary orbit down to one spacecraft, where the same calculation draws it at its real size.
+- Zoom from geostationary orbit down to one spacecraft, drawn as a 3D model at its real size.
 - Hide the objects whose position is estimated.
 - In "How it works", see how much of the sky everything in orbit would cover if it were all overhead, next to the Moon and to air traffic.
 
 ## How it works
 
-Each object is a few rectangles whose total area is its average cross-section. A WebGL 2 shader works out the exact overlap of each rectangle with each pixel and adds it to a floating-point buffer. There is no minimum size, and total light is conserved as objects move between pixels. Objects above about 8 pixels switch to a drawn spacecraft, rocket stage or fragment with the same area.
+Each object is a few rectangles whose total area is its average cross-section. A WebGL 2 shader works out the exact overlap of each rectangle with each pixel and adds it to a floating-point buffer. There is no minimum size, and total light is conserved as objects move between pixels. Objects above about 8 pixels switch to a 3D model, scaled so that the area it covers, averaged over every direction, equals the object's catalogue area.
 
 Orbits are Kepler motion plus the steady drift caused by Earth's equatorial bulge (J2). Against SGP4, the standard model, the median error is about 11 km while the data is fresh and about 150 km after two weeks.
 
@@ -55,6 +55,18 @@ python3 tools/build_data.py <download_dir> data
 ```
 
 The orbits are moved to the date in `T0` at the top of the script. If you change it, change `T0` in `index.html` and rebuild `tests/sgp4_reference.json` too.
+
+## The 3D models
+
+`data/models.bin` holds 13 small meshes: four kinds of debris, a rocket stage, five types of satellite, and the ISS, Tiangong and Hubble. Eleven were written by [Dust 9B](https://huggingface.co/Sandflow/dust-research-v1-9b), a model that turns a text prompt into a short [Sand3D](https://github.com/Sandflow-ai/sand3d) program. Two of those programs have small fixes by hand (Hubble's dish and the cells on the box satellite). The ISS and Tiangong programs are written by hand from the stations' real dimensions.
+
+The prompts are in `tools/models/prompts.json` and the programs in `tools/models/programs/`. To rebuild the meshes from the programs, you need NumPy, Pillow, bubblewrap and a Python with `bpy` and `sand3d`:
+
+```bash
+python3 tools/models/build_models.py <python with bpy and sand3d>
+```
+
+The programs run in a sandbox with no network, because they are model output. Dust 9B is released under CC BY-NC 4.0 (non-commercial).
 
 ## Sources
 

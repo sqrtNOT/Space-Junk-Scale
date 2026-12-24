@@ -72,7 +72,7 @@ dialog h2{font-size:21px;line-height:1.2;margin:26px 0 8px}dialog p{margin:0 0 1
 </form>
 <dialog id="dlg" aria-labelledby="dh"><button type="button" id="close">Close</button>
 <h2 id="dh">How a pixel gets its brightness</h2>
-<p>For every object, the page works out the exact fraction of each pixel its silhouette covers and adds that much light. A 10 m² satellite inside a pixel 20 km across lights it by 10 ÷ 400,000,000. Nothing is rounded up to a whole pixel, and the total light never changes as an object slides from one pixel to the next. Zoom in far enough and the same calculation draws the spacecraft at its real size.</p>
+<p>For every object, the page works out the exact fraction of each pixel its silhouette covers and adds that much light. A 10 m² satellite inside a pixel 20 km across lights it by 10 ÷ 400,000,000. Nothing is rounded up to a whole pixel, and the total light never changes as an object slides from one pixel to the next. Zoom in far enough and the object becomes a 3D model at its real size.</p>
 <p>At true brightness the right side looks empty because it is below what a screen can show: an 8-bit display needs a pixel to be about 1 part in 6,600 full before it leaves pure black. The brightness slider multiplies the light evenly, so relative density stays correct until a pixel reaches full white.</p>
 <h2>How much sky it could blot out</h2><p id="flat"></p><svg id="sky" role="img"></svg>
 <p>The whole sky here means everything above a flat horizon. Equal areas of sky get equal areas on screen, and everything is drawn as large as it would look. The dashed rings only mark where to look. Tiny debris is too small to track, so it is estimated from ESA’s counts of 1.5 million pieces of 1–10 cm and 230 million of 1 mm–1 cm. It isn’t in the 3D view.</p>
@@ -87,9 +87,9 @@ dialog h2{font-size:21px;line-height:1.2;margin:26px 0 8px}dialog p{margin:0 0 1
 <p>Orbits: about 20,900 objects use current published elements. Checked against SGP4, the standard satellite model, they land within about 11 km of where they should be, well under a pixel when the whole Earth is in view. For the other 14,500, mostly debris and dead hardware, the height, shape and tilt of the orbit are real, but where the object is along it is random; the “Estimated” button hides them. The data is from 24 December 2026. Positions drift as it ages, typically by about 150 km after two weeks, but heights hold up well.</p>
 <p>Sizes: 23,000 objects use catalogued dimensions, many of them marked as good to about 20 percent; roughly 9,000 debris pieces are sized from radar echoes with NASA’s Size Estimation Model, assuming a 70 cm radar wavelength; about 3,500 have no size and get the median for their type. Areas are averaged over all orientations, so a flat panel counts as half its face. Expect the total to be right to within a factor of two, against an overstatement of millions.</p>
 <p>Planes: 10,000 in the air is an estimate from about 105,000 scheduled flights a day averaging 2 to 2.5 hours each; it leaves out small private aircraft. The average airliner is taken as 340 m² seen from below, from published dimensions and a fleet of roughly 60 percent narrowbody, 20 percent widebody and 20 percent regional. All are placed 10 km up.</p>
-<p>Drawing: below about 8 pixels every object counts as pure white. Closer in, it is drawn as a simplified spacecraft, rocket stage or fragment that covers the same area; the details and colours are illustrative. Real sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
+<p>Drawing: below about 8 pixels every object counts as pure white. Closer in, it becomes a 3D model, sized so that the area it covers, averaged over every angle, matches the catalogue. Broadside it covers more, edge-on less. The ISS, Tiangong and Hubble have models of their own; everything else gets the closest of ten simple types, so the shape, colours and which way it is facing are illustrative. Real sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
 <h2>Sources</h2>
-<p>Orbits from <a href="https://celestrak.org/">CelesTrak</a>. Dimensions from <a href="https://planet4589.org/space/gcat/">Jonathan McDowell’s General Catalog of Artificial Space Objects</a>. Starlink’s move to lower orbits from <a href="https://www.theregister.com/2026/01/02/starlink_lower_orbits/">The Register</a>. Radar size model from <a href="https://ntrs.nasa.gov/citations/20190028719">NASA/TP-2019-220302</a>. Small debris counts from <a href="https://www.sdo.esoc.esa.int/environment_report/Space_Environment_Report_latest.pdf">ESA’s Space Environment Report, September 2026</a>. Airliner fleet mix from <a href="https://www.iata.org/en/iata-repository/publications/economic-reports/the-global-commercial-aircraft-fleet/">IATA</a>. Coastlines from Natural Earth.</p>
+<p>Orbits from <a href="https://celestrak.org/">CelesTrak</a>. Dimensions from <a href="https://planet4589.org/space/gcat/">Jonathan McDowell’s General Catalog of Artificial Space Objects</a>. Starlink’s move to lower orbits from <a href="https://www.theregister.com/2026/01/02/starlink_lower_orbits/">The Register</a>. Radar size model from <a href="https://ntrs.nasa.gov/citations/20190028719">NASA/TP-2019-220302</a>. Small debris counts from <a href="https://www.sdo.esoc.esa.int/environment_report/Space_Environment_Report_latest.pdf">ESA’s Space Environment Report, September 2026</a>. Airliner fleet mix from <a href="https://www.iata.org/en/iata-repository/publications/economic-reports/the-global-commercial-aircraft-fleet/">IATA</a>. Coastlines from Natural Earth. Most 3D models generated with <a href="https://sandflow.ai/dust/">Dust 9B</a>.</p>
 <p>Made by <a href="https://sqrtnot.github.io/">sqrtNOT</a>. More about how it was built on <a href="https://sqrtnot.github.io/satellites-at-true-scale.html">my portfolio</a>.</p>
 </dialog>
 <script>
@@ -103,7 +103,7 @@ const show=[1,1,1];let guess=true
 // ---------- camera
 const cam={target:-1,d:30000,yaw:-1.2,pitch:.35,fly:null,p:[0,0,0],R:[1,0,0],U:[0,1,0],B:[0,0,1]}
 let dragged=false,gain=1,auto=false,split=.5,mode='split',dirty=true,W=1,H=1,F=1
-const dMin=()=>cam.target<0?6800:Math.max(.4,O.span[cam.target]*1.2)/1000,dMax=400000
+const dMin=()=>cam.target<0?6800:Math.max(.2,O.span[cam.target]*1.05)/1000,dMax=400000
 const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],norm=a=>{const l=Math.hypot(...a)||1;return a.map(v=>v/l)}
 const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
 const at=k=>k<0?[0,0,0]:[pos[3*k],pos[3*k+1],pos[3*k+2]]
@@ -143,107 +143,125 @@ function propagate(){
 }
 // camera space, 64-bit until the very end so a 10 cm object 5 m away stays put
 function project(){
-  const[cx,cy,cz]=cam.p,[r0,r1,r2]=cam.R,[u0,u1,u2]=cam.U,[b0,b1,b2]=cam.B,cc=cx*cx+cy*cy+cz*cz
+  const[cx,cy,cz]=cam.p,[r0,r1,r2]=cam.R,[u0,u1,u2]=cam.U,[b0,b1,b2]=cam.B,cc=cx*cx+cy*cy+cz*cz;close=[]
   for(let k=0;k<N;k++){
     const x=pos[3*k]-cx,y=pos[3*k+1]-cy,z=pos[3*k+2]-cz,dep=-(x*b0+y*b1+z*b2);let v=show[O.type[k]]&&(guess||O.known[k])&&dep>1e-4
     if(v){const vv=x*x+y*y+z*z,cv=cx*x+cy*y+cz*z;if(cv<0&&-cv<vv&&cc-cv*cv/vv<RE*RE)v=false}
     vis[k]=v?1:0;inst[3*k]=(x*r0+y*r1+z*r2)/dep*F;inst[3*k+1]=(x*u0+y*u1+z*u2)/dep*F;inst[3*k+2]=v?F/(dep*1000):0 // px, px, px per metre
+    if(v&&models){const r=O.span[k]*.5*inst[3*k+2];if(r>4&&Math.abs(inst[3*k])<W/2+r&&Math.abs(inst[3*k+1])<H/2+r)close.push([k,(x*r0+y*r1+z*r2)*1000,(x*u0+y*u1+z*u2)*1000,dep*1000])}
   }
 }
 // ---------- GL
+// far away: each object is a few rectangles, and every pixel gets their exact overlap
 const VS=`#version 300 es
 precision highp float;
-layout(location=0) in vec2 q;layout(location=1) in vec3 p;layout(location=2) in vec4 s;layout(location=3) in float np;layout(location=4) in vec2 ks;
-uniform vec2 res;flat out vec2 c,body,pan,rot;flat out float n,kind,seed;
-void main(){c=p.xy+res*.5;body=s.xy*p.z;pan=s.zw*p.z;n=np;seed=ks.y;
- vec2 h=vec2(body.x*.5+pan.x*(np>1.5?.5:1.),max(body.y,pan.y)*.5);
- kind=max(h.x,h.y)>4.?ks.x:0.;                     // detail only once it is big enough to see
- float t=kind>3.5?-.16:(seed-.5)*1.1;rot=vec2(cos(t),sin(t));
- h=kind>0.?vec2(length(h)*1.15+2.):h+1.;
+layout(location=0) in vec2 q;layout(location=1) in vec3 p;layout(location=2) in vec4 s;layout(location=3) in float np;
+uniform vec2 res;flat out vec2 c,body,pan;flat out float n;
+void main(){c=p.xy+res*.5;body=s.xy*p.z;pan=s.zw*p.z;n=np;
+ vec2 h=vec2(body.x*.5+pan.x*(np>1.5?.5:1.),max(body.y,pan.y)*.5)+1.;
  gl_Position=p.z>0.?vec4((p.xy+q*h)/(res*.5),0,1):vec4(2,2,2,1);}`
 const FS=`#version 300 es
 precision highp float;
-flat in vec2 c,body,pan,rot;flat in float n,kind,seed;uniform float gain;out vec4 o;
-float A=0.,T=0.,Q=0.;                              // covered area, light, solar-panel share
+flat in vec2 c,body,pan;flat in float n;uniform float gain;out vec4 o;
 // exact overlap of a rectangle (centre d, size s, in pixels) with this pixel
 float cover(vec2 d,vec2 s){vec2 w=clamp(.5+s*.5-abs(d),vec2(0),min(s,vec2(1)));return w.x*w.y;}
-void add(float a,float tone,float cell){A+=a;T+=a*tone;Q+=a*cell;}
-// thin lines on a grid of k cells, fading out when cells get too small to show
-float grid(vec2 u,vec2 k,vec2 s){vec2 px=s/k,f=abs(fract(u*k)-.5);vec2 l=clamp((f-.5)*px+1.,0.,1.)*clamp(px/5.-.6,0.,1.);return max(l.x,l.y);}
-void panel(vec2 v,vec2 m,vec2 s){float a=cover(v-m,s);if(a<=0.)return;vec2 u=(v-m)/s+.5;float L=max(s.x,s.y),W=min(s.x,s.y);
- vec2 k=max(vec2(1),floor(s/W*2.+.5)),k2=max(vec2(1),floor(s/W*.5+.5));float g=max(grid(u,k,s)*.35,grid(u,k2,s)*.8);
- add(a,.7+.6*u.y+.25*u.x+g*2.,1.-g*.45);}
-void hull(vec2 v,vec2 m,vec2 s,float along){float a=cover(v-m,s);if(a<=0.)return;vec2 u=(v-m)/s+.5;       // round module or tank
- float x=(along>.5?u.y:1.-u.x)*2.-1.,y=along>.5?u.x:u.y;float t=.16+.72*pow(max(0.,1.-(x-.35)*(x-.35)*.55),2.2);
- float L=along>.5?s.x:s.y,W=along>.5?s.y:s.x,seg=max(1.,floor(L/W*1.3+.5));t*=1.-.45*grid(vec2(y,.5),vec2(seg,1),vec2(L,1.));add(a,t,0.);}
-void bus(vec2 v,vec2 s){float a=cover(v,s);if(a<=0.)return;vec2 u=v/s+.5;float t=.42+.30*u.y+.12*(1.-u.x);
- t*=1.-.4*grid(u,max(vec2(1),floor(s/min(s.x,s.y)*2.+.5)),s);
- float e=min(min(u.x*s.x,(1.-u.x)*s.x),min(u.y*s.y,(1.-u.y)*s.y));t+=.25*(1.-smoothstep(.5,2.,e))*step(14.,min(s.x,s.y));
- float d=length((u-vec2(.36,.62))*s)/min(s.x,s.y),w=1.5/min(s.x,s.y);float dish=1.-smoothstep(.2-w,.2+w,d);
- t=mix(t,.95-1.6*d,dish*step(12.,min(s.x,s.y)));add(a,t,0.);}
-void main(){vec2 d=c-gl_FragCoord.xy;
- if(kind<.5){A=cover(d,body);
-  if(n>1.5){vec2 h=vec2(pan.x*.5,pan.y);float x=(body.x+h.x)*.5;A+=cover(d+vec2(x,0),h)+cover(d-vec2(x,0),h);}
-  else if(n>.5)A+=cover(d+vec2((body.x+pan.x)*.5,0),pan);T=A;}
- else{vec2 v=mat2(rot.x,-rot.y,rot.y,rot.x)*-d;
-  if(kind<1.5){bus(v,body);                        // satellite; the boom and gap are paid for by the panel, so area is unchanged
-   if(n>.5){float l=pan.x/n,g=.05*l,w=pan.y*(1.-.05*.08)/.95;for(float i=1.;i>-2.;i-=2.){if(n<1.5&&i<0.)break;
-     float x=body.x*.5;add(cover(v-vec2(i*(x+g*.5),0),vec2(g,pan.y*.08)),.5,0.);panel(v,vec2(i*(x+g+(l-g)*.5),0),vec2(l-g,w));}}}
-  else if(kind<2.5){hull(v,vec2(0,.08*body.y),vec2(body.x,.94*body.y),0.);       // rocket stage: tank and nozzle
-   float y=(v.y+.47*body.y)/(.16*body.y)+.5,x=v.x/body.x;add(cover(v+vec2(0,.47*body.y),vec2(mix(.5,.25,clamp(y,0.,1.))*body.x,.16*body.y)),.14+.3*clamp(.5+x*2.,0.,1.),0.);}
-  else if(kind<3.5){float a0=.16,a1=.11,a2=.07,r0=sqrt(body.x*body.y/3.14159265/(1.+.5*(a0*a0+a1*a1+a2*a2)));     // torn fragment
-   float h=atan(v.y,v.x),R=r0*(1.+a0*cos(2.*h+seed*40.)+a1*cos(3.*h+seed*91.)+a2*cos(7.*h+seed*17.)),l=length(v);
-   vec2 u=v/r0;float f=dot(u,vec2(cos(seed*50.),sin(seed*50.)))+.18*sin(u.x*3.+seed*9.),k=dot(u,vec2(.8,-.6))+.12*sin(u.y*4.+seed*30.);
-   float w=1.5/r0,t=mix(.2,.62,smoothstep(-w,w,f-.12))*mix(.6,1.,smoothstep(-w,w,k+.25));t+=.10*u.y;t+=.22*(1.-smoothstep(0.,.07,1.-l/R));
-   add(clamp(.5+R-l,0.,1.),t,0.);}
-  else if(kind<4.5){float m=body.x/4.5;v/=1.;      // International Space Station, metres scaled by m
-   hull(v,vec2(0,-15.1)*m,vec2(4.5,28)*m,0.);hull(v,vec2(0,15.1)*m,vec2(4.5,28)*m,0.);
-   for(float i=-1.;i<2.;i+=2.){hull(v,vec2(i*7.75,-24.)*m,vec2(11,4.5)*m,1.);
-    panel(v,vec2(i*8.,-10.)*m,vec2(5,14)*m);
-    for(float j=0.;j<4.;j++){float x=i*(25.+floor(j*.5)*21.5);panel(v,vec2(x,mod(j,2.)<.5?18.6:-18.6)*m,vec2(4.317,33)*m);}}
-   float x=v.x/m;add(cover(v,vec2(94,2.2)*m),.45+.25*step(.5,fract(x*.35)),0.);}
-  else{float m=body.x/4.;                          // Tiangong
-   hull(v,vec2(0,-10)*m,vec2(4,16)*m,0.);hull(v,vec2(0),vec2(26,4)*m,1.);
-   for(float i=-1.;i<2.;i+=2.){panel(v,vec2(i*8.5,-13)*m,vec2(11,2.6)*m);panel(v,vec2(i*14.8,13.5)*m,vec2(2.6,22)*m);panel(v,vec2(i*14.8,-13.5)*m,vec2(2.6,22)*m);}}
- }
- float one=(d.x>=-.5&&d.x<.5&&d.y>=-.5&&d.y<.5&&kind<.5)?1.:0.;A=max(A,0.);float k=A>0.?min(A*gain,1000.)/A:0.;
- o=vec4(A*k,kind>.5?-min(A,1.):max(A,one),T*k,Q*k) /* negative marks a detailed object */;}`
+void main(){vec2 d=c-gl_FragCoord.xy;float A=cover(d,body);
+ if(n>1.5){vec2 h=vec2(pan.x*.5,pan.y);float x=(body.x+h.x)*.5;A+=cover(d+vec2(x,0),h)+cover(d-vec2(x,0),h);}
+ else if(n>.5)A+=cover(d+vec2((body.x+pan.x)*.5,0),pan);
+ float one=d.x>=-.5&&d.x<.5&&d.y>=-.5&&d.y<.5?1.:0.;o=vec4(min(A*gain,1000.),max(A,one),0,0);}`
+// close up: a 3D model, placed in metres around the object's own centre so nothing jitters
+const VM=`#version 300 es
+precision highp float;
+layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 c;
+uniform mat3 rot;uniform float size,F;uniform vec3 at;uniform vec2 res,range;out vec3 N,V,K;
+void main(){vec3 v=rot*p*size;N=rot*n;K=pow(c,vec3(2.2));V=vec3(at.xy+v.xy,v.z-at.z);float d=-V.z;
+ gl_Position=vec4(V.xy*F/(res*.5),((range.y+range.x)*d-2.*range.x*range.y)/(range.y-range.x),d);}`
+const FM=`#version 300 es
+precision highp float;
+in vec3 N,V,K;out vec4 o;
+void main(){vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.),e=normalize(-V),l=normalize(vec3(-.45,.65,.6));
+ float k=max(dot(n,l),0.),f=max(dot(n,normalize(vec3(.8,-.2,.3))),0.),h=pow(max(dot(n,normalize(l+e)),0.),40.);
+ o=vec4(K*(.16+1.15*k+.22*f)+.22*h*k,1);}`
 const VF=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`
 const FF=`#version 300 es
 precision highp float;
-uniform sampler2D acc,land;uniform vec2 res;uniform float cut,F,spin;uniform vec3 cam,R,U,B;out vec4 o;
+uniform sampler2D acc,land,near;uniform float gain;uniform vec2 res;uniform float cut,F,spin;uniform vec3 cam,R,U,B;out vec4 o;
 void main(){vec2 p=gl_FragCoord.xy-res*.5;vec3 v=normalize(R*p.x+U*p.y-B*F),e=vec3(0);
  float b=dot(cam,v),pp=dot(cam,cam)-b*b,k=6.378137*6.378137;
  if(b<0.&&pp<k){vec3 n=normalize(cam+v*(-b-sqrt(k-pp)));float lon=atan(n.y,n.x)-spin,m=max(0.,-dot(n,v));
   float l=textureLod(land,vec2(fract(lon/6.2831853+.5),.5-asin(clamp(n.z,-1.,1.))/3.14159265),0.).r;
   e=mix(vec3(.006,.017,.022),vec3(.030,.046,.042),l)*(.35+.65*m);}
- vec4 a=texelFetch(acc,ivec2(gl_FragCoord.xy),0);float t=a.r>0.?a.b/a.r:1.,q=a.r>0.?a.a/a.r:0.;
- vec3 craft=mix(vec3(1),vec3(.055,.12,.30),clamp(q,0.,1.))*t;    // plain white until it is large enough to have detail
- bool L=gl_FragCoord.x<cut;vec3 c=L?mix(e,a.g<0.?craft:vec3(1.,.145,.069),min(abs(a.g),1.)):mix(e,craft,min(a.r,1.));
+ vec4 a=texelFetch(acc,ivec2(gl_FragCoord.xy),0),m=texelFetch(near,ivec2(gl_FragCoord.xy),0);
+ vec3 c=gl_FragCoord.x<cut?mix(e,vec3(1.,.145,.069),min(a.g,1.)):mix(e,vec3(1),min(a.r,1.));
+ if(m.a>0.){float k=min(m.a*gain,1.);c=mix(c,m.rgb/m.a,k);}    // models on top, same on both sides
  o=vec4(mix(c*12.92,1.055*pow(max(c,vec3(1e-9)),vec3(1./2.4))-.055,step(.0031308,c)),1);}`
 const prog=(v,f)=>{const p=gl.createProgram();for(const[y,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(y);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return{p,u}}
-let P1,P2,vao,ib,tex,fbo,landTex
+let P1,P2,P3,vao,ib,tex,fbo,landTex,nearTex,nearFb,msFb,msC,msD,msSize='',models=null,close=[]
 function initGL(img){
-  P1=prog(VS,FS);P2=prog(VF,FF);vao=gl.createVertexArray();gl.bindVertexArray(vao)
+  P1=prog(VS,FS);P2=prog(VF,FF);P3=prog(VM,FM);vao=gl.createVertexArray();gl.bindVertexArray(vao)
   const buf=(l,n,data,div,use)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,use||gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(l,div);return b}
-  buf(0,2,new Float32Array([-1,-1,1,-1,-1,1,1,1]),0);ib=buf(1,3,inst,1,gl.DYNAMIC_DRAW);buf(2,4,O.shape,1);buf(3,1,O.np,1);buf(4,2,O.look,1);gl.bindVertexArray(null)
+  buf(0,2,new Float32Array([-1,-1,1,-1,-1,1,1,1]),0);ib=buf(1,3,inst,1,gl.DYNAMIC_DRAW);buf(2,4,O.shape,1);buf(3,1,O.np,1);gl.bindVertexArray(null)
   landTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,landTex);if(img)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4))
   for(const[k,v]of[[gl.TEXTURE_MIN_FILTER,gl.LINEAR],[gl.TEXTURE_MAG_FILTER,gl.LINEAR],[gl.TEXTURE_WRAP_S,gl.REPEAT],[gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE]])gl.texParameteri(gl.TEXTURE_2D,k,v)
-  tex=gl.createTexture();fbo=gl.createFramebuffer()
+  tex=gl.createTexture();fbo=gl.createFramebuffer();msFb=gl.createFramebuffer();nearFb=gl.createFramebuffer();msC=gl.createRenderbuffer();msD=gl.createRenderbuffer()
+  nearTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,nearTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
+}
+// which model stands in for which object: exact for three famous ones, the closest type for the rest
+const pick=(id,type,name,np)=>({25544:'iss',48274:'tiangong',20580:'hubble'})[id]||(type===1?'stage':type===2?['frag_panel','frag_bracket','frag_tank','frag_solar'][id%4]:name.startsWith('STARLINK')?(np>1?'sat_flat_wings':'sat_flat'):np>1?'sat_two_wings':np?'sat_flat':id<22000?'sat_drum':'sat_box')
+function loadModels(b){
+  const n=new DataView(b).getUint32(0,true),M=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));models={}
+  for(const m of M){
+    let o=4+n+m.at;const v=gl.createVertexArray();gl.bindVertexArray(v)
+    for(const[l,t,w]of[[0,gl.SHORT,8],[1,gl.BYTE,4],[2,gl.UNSIGNED_BYTE,4]]){gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(b,o,m.verts*w),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,t,true,w,0);o+=m.verts*w}
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(b,o,m.tris*6),gl.STATIC_DRAW);gl.bindVertexArray(null);models[m.name]={...m,vao:v}
+  }
+  O.model=[];for(let k=0;k<N;k++)O.span[k]=2*models[O.model[k]=pick(O.id[k],O.type[k],names[k],O.np[k])].r*Math.sqrt(O.area[k])
+}
+// satellites keep their wings level with Earth; stages and debris lie at a fixed random angle
+function axes(k){
+  let X,Y,Z
+  if(O.type[k]===0){Z=norm(at(k));const o=O.raan[k]+O.dO[k]*t,s=Math.sin(O.inc[k]);X=norm([Math.sin(o)*s,-Math.cos(o)*s,Math.cos(O.inc[k])]);Y=cross(Z,X)}
+  else{const h=j=>{const v=Math.sin(O.id[k]*12.9898+j*78.233)*43758.5453;return v-Math.floor(v)},z=2*h(1)-1,a=TAU*h(2),r=Math.sqrt(1-z*z);Z=[r*Math.cos(a),r*Math.sin(a),z];const b=TAU*h(3);X=norm(cross(Z,Math.abs(z)<.9?[0,0,1]:[1,0,0]));Y=cross(Z,X);X=X.map((v,i)=>v*Math.cos(b)+Y[i]*Math.sin(b));Y=cross(Z,X)}
+  return[X,Y,Z]
+}
+const attitude=k=>axes(k).flatMap(v=>[dot(v,cam.R),dot(v,cam.U),dot(v,cam.B)])
+// a three-quarter view of an object's broad side, from slightly above where that is possible
+function bestView(k){
+  if(!models)return[-1.1,.16]
+  const m=models[O.model[k]].size,A=axes(k),thin=A[m.indexOf(Math.min(...m))],long=A[m.indexOf(Math.max(...m))];let best=[1/0]
+  for(const p of[.55,.35,.15,-.1])for(let y=-3.1;y<3.1;y+=.2){const{B}=basis(k,y,p),q=Math.abs(Math.abs(dot(thin,B))-.62)+Math.abs(Math.abs(dot(long,B))-.3);if(q<best[0]-.02)best=[q,y,p]}
+  return best.slice(1)
+}
+function drawModels(){
+  if(!close.length)return
+  if(msSize!==W+'x'+H){msSize=W+'x'+H;const n=Math.min(4,gl.getParameter(gl.MAX_SAMPLES))
+    gl.bindRenderbuffer(gl.RENDERBUFFER,msC);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.SRGB8_ALPHA8,W,H);gl.bindRenderbuffer(gl.RENDERBUFFER,msD);gl.renderbufferStorageMultisample(gl.RENDERBUFFER,n,gl.DEPTH_COMPONENT24,W,H)
+    gl.bindFramebuffer(gl.FRAMEBUFFER,msFb);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.RENDERBUFFER,msC);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,msD)
+    gl.bindTexture(gl.TEXTURE_2D,nearTex);gl.texImage2D(gl.TEXTURE_2D,0,gl.SRGB8_ALPHA8,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);gl.bindFramebuffer(gl.FRAMEBUFFER,nearFb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,nearTex,0)}
+  gl.bindFramebuffer(gl.FRAMEBUFFER,msFb);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(P3.p);const u=P3.u;gl.uniform2f(u.res,W,H);gl.uniform1f(u.F,F)
+  close.sort((a,b)=>b[3]-a[3])                       // far to near, each with its own depth range
+  for(const[k,x,y,d]of close){const m=models[O.model[k]],g=Math.sqrt(O.area[k]),r=m.r*g
+    gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix3fv(u.rot,false,attitude(k));gl.uniform1f(u.size,m.ext*g);gl.uniform3f(u.at,x,y,d);gl.uniform2f(u.range,Math.max(d-r,d*.02),d+r)
+    gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.tris*3,gl.UNSIGNED_SHORT,0)}
+  gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null)
+  gl.bindFramebuffer(gl.READ_FRAMEBUFFER,msFb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,nearFb);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST)
 }
 function size(){
   const r=$('stage').getBoundingClientRect(),q=Math.min(devicePixelRatio||1,3);W=cv.width=Math.max(1,Math.round(r.width*q));H=cv.height=Math.max(1,Math.round(r.height*q));F=Math.min(W,H)/2/Math.tan(Math.PI/9)
   gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,W,H,0,gl.RGBA,gl.HALF_FLOAT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);bins=new Float32Array(W*H);dirty=true;divider()
 }
+let blank=null
 function draw(){
+  drawModels();if(!blank){blank=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,blank);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)}
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT)
-  gl.useProgram(P1.p);gl.uniform2f(P1.u.res,W,H);gl.uniform1f(P1.u.gain,gain);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,ib);gl.bufferSubData(gl.ARRAY_BUFFER,0,inst)
+  gl.useProgram(P1.p);gl.uniform2f(P1.u.res,W,H);gl.uniform1f(P1.u.gain,gain);gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,ib);
+  const keep=close.map(([k])=>inst[3*k+2]);for(const[k]of close)inst[3*k+2]=0;gl.bufferSubData(gl.ARRAY_BUFFER,0,inst);close.forEach(([k],i)=>inst[3*k+2]=keep[i]) // models replace these
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,N);gl.disable(gl.BLEND)
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.useProgram(P2.p);const u=P2.u
-  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,landTex);gl.activeTexture(gl.TEXTURE0)
-  gl.uniform1i(u.acc,0);gl.uniform1i(u.land,1);gl.uniform2f(u.res,W,H);gl.uniform1f(u.cut,cutoff()*W);gl.uniform1f(u.F,F)
+  gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,tex);gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,landTex);gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,close.length?nearTex:blank);gl.activeTexture(gl.TEXTURE0)
+  gl.uniform1i(u.acc,0);gl.uniform1i(u.land,1);gl.uniform1i(u.near,2);gl.uniform1f(u.gain,gain);gl.uniform2f(u.res,W,H);gl.uniform1f(u.cut,cutoff()*W);gl.uniform1f(u.F,F)
   gl.uniform1f(u.spin,((280.46061837+360.98564736629*((t*1000+T0)/864e5-10957.5))%360)*Math.PI/180)
   gl.uniform3fv(u.cam,cam.p.map(v=>v/1000));gl.uniform3fv(u.R,cam.R);gl.uniform3fv(u.U,cam.U);gl.uniform3fv(u.B,cam.B);gl.drawArrays(gl.TRIANGLES,0,3)
 }
@@ -261,7 +279,7 @@ function stats(){
   max=v.length?v[v.length-1]:0;Object.assign(S,{seen,max,p:v.length?v[Math.floor(v.length*.93)]:0,ratio:tru?conv/tru:0})
 }
 const big=v=>{if(!isFinite(v))return'–';for(const[n,s]of[[1e12,' trillion'],[1e9,' billion'],[1e6,' million']])if(v>=n)return(v/n<10?(v/n).toFixed(1):+(v/n).toPrecision(2))+s;return v>=1000?(+v.toPrecision(2)).toLocaleString('en-US'):v>=10?v.toFixed(0):v.toFixed(1).replace('.0','')}
-const len=k=>k>=10?big(k)+' km':k>=1?k.toFixed(1)+' km':k>=.001?(k*1000).toFixed(k<.01?1:0)+' m':k>=1e-5?(k*1e5).toFixed(0)+' cm':(k*1e6).toFixed(0)+' mm'
+const len=k=>k>=10?big(k)+' km':k>=1?k.toFixed(1)+' km':k>=.001?(k*1000).toFixed(k<.01?1:0)+' m':k>=1e-5?(k*1e5).toFixed(0)+' cm':(k*1e6).toFixed(k<2e-6?1:0)+' mm'
 const m2=v=>v>=10?Math.round(v).toLocaleString('en-US')+' m²':v>=.1?v.toFixed(1)+' m²':v*1e4>=1?Math.round(v*1e4)+' cm²':'under 1 cm²'
 function report(){
   stats();$('inview').textContent=S.seen.toLocaleString('en-US');$('full').textContent=!S.seen?'–':S.max>=.995?'completely':S.max>.01?(S.max*100).toFixed(0)+'%':'1 part in '+big(1/S.max)
@@ -292,7 +310,7 @@ $('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b
 $('est').onclick=()=>{guess=!guess;$('est').setAttribute('aria-pressed',guess);dirty=true}
 $('how').onclick=()=>{$('dlg').showModal();blot()};$('close').onclick=()=>$('dlg').close();$('f').onsubmit=e=>e.preventDefault()
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()}
-const visit=k=>{flyTo(k,Math.max(.8,O.span[k]*3.2)/1000,-1.1,.16);syncZoom()}
+const visit=k=>{flyTo(k,Math.max(.25,O.span[k]*1.9)/1000,...bestView(k));syncZoom()}
 let places=[]
 $('go').onchange=e=>{const v=e.target.value;if(v==='rand'){visit(Math.floor(Math.random()*N));e.target.value=''}else if(v){places[+v].go()}}
 {let dn=null;const D=$('div');D.onpointerdown=e=>{D.setPointerCapture(e.pointerId);dn=1};D.onpointerup=D.onpointercancel=()=>dn=null
@@ -385,7 +403,7 @@ async function load(){
   for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('msg').textContent=`Loading 35,000 orbits… ${(got/1e6).toFixed(1)} of 3.1 MB`}
   const L=(await new Blob(parts).text()).trim().split('\n').slice(1);N=L.length
   for(const k of['a','e','inc','raan','argp','M','n','dO','dw','ci','si','b','area','span'])O[k]=new Float64Array(N)
-  O.type=new Uint8Array(N);O.known=new Uint8Array(N);O.shape=new Float32Array(4*N);O.np=new Float32Array(N);O.look=new Float32Array(2*N);O.id=new Int32Array(N);pos=new Float64Array(3*N);inst=new Float32Array(3*N);vis=new Uint8Array(N)
+  O.type=new Uint8Array(N);O.known=new Uint8Array(N);O.shape=new Float32Array(4*N);O.np=new Float32Array(N);O.id=new Int32Array(N);pos=new Float64Array(3*N);inst=new Float32Array(3*N);vis=new Uint8Array(N)
   
   L.forEach((l,k)=>{
     let v=l.split(',');if(v.length>15){const m=l.match(/^(\d+),"(.*)",(\d,.*)$/);v=[m[1],m[2].replace(/""/g,'"'),...m[3].split(',')]}
@@ -393,7 +411,7 @@ async function load(){
     O.known[k]=kn;const n0=Math.sqrt(MU/a**3),c=Math.cos(i),q=1.5*J2*(RE/(a*(1-e*e)))**2*n0
     O.a[k]=a;O.e[k]=e;O.inc[k]=i;O.raan[k]=ra;O.argp[k]=w;O.M[k]=M;O.b[k]=a*Math.sqrt(1-e*e);O.ci[k]=c;O.si[k]=Math.sin(i)
     O.n[k]=n0 /* published mean motion already includes J2 */;O.dO[k]=-q*c;O.dw[k]=q*(2-2.5*(1-c*c))
-    O.shape.set([bw,bh,pl,pw],4*k);O.np[k]=np;O.look.set([v[0]==25544?4:v[0]==48274?5:v[2]==1?2:v[2]==2&&!np?3:1,(k*.61803399)%1],2*k);O.area[k]=bw*bh+pl*pw;O.span[k]=Math.max(bw+pl,bh,.05)
+    O.shape.set([bw,bh,pl,pw],4*k);O.np[k]=np;O.area[k]=bw*bh+pl*pw;O.span[k]=Math.max(bw+pl,bh,.05)
   })
   const img=await new Promise(f=>{const i=new Image;i.onload=()=>f(i);i.onerror=()=>f(null);i.src='data/land.png'})
   const id=n=>O.id.indexOf(n),find=f=>names.findIndex((n,k)=>f(n,k))
@@ -402,6 +420,7 @@ async function load(){
   $('go').innerHTML='<option value="" hidden>Selected object</option>'+places.map((p,i)=>`<option value="${i}">${p.n}</option>`).join('')+'<option value="rand">A random object</option>'
   $('go').value='0'
   initGL(img)
+  try{const r=await fetch('data/models.bin');if(!r.ok)throw Error(r.status);loadModels(await r.arrayBuffer())}catch(e){models=null;console.warn('No 3D models, drawing plain shapes instead',e)}
 }
 let last=0,lastR=0
 function frame(now){

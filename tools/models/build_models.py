@@ -1,0 +1,91 @@
+"""Turn the programs in programs/ into data/models.bin, the small meshes the page draws up close.
+
+usage: build_models.py <python with bpy and sand3d> [name ...]     (names: only re-run these programs)
+Needs numpy and Pillow, and bubblewrap (bwrap) for the sandbox. The programs came from prompts.json and Dust 9B.
+
+Every mesh is scaled so that the area it covers, averaged over all directions, is exactly 1 m2. The page then
+scales it by the square root of the object's own average area, so a close-up covers the right amount on average.
+File: uint32 header length, JSON header, then per model positions (int16 x3 + pad), normals (int8 x3 + pad),
+colours (uint8 x3 + pad), triangle indices (uint16).
+"""
+import json, pathlib, struct, subprocess, sys, tempfile
+from concurrent.futures import ThreadPoolExecutor
+import numpy as np
+from PIL import Image, ImageDraw
+
+HERE = pathlib.Path(__file__).resolve().parent
+CACHE = HERE / "cache"
+JOBS = {j["name"]: j for j in json.load(open(HERE / "prompts.json"))}
+ORDER = list(JOBS)
+
+
+def run(py, name):
+    out = CACHE / f"{name}.npz"
+    out.unlink(missing_ok=True)
+    real = pathlib.Path(py).resolve().parents[2]              # where uv keeps the Python this one links to
+    r = subprocess.run(["bwrap", "--ro-bind", "/", "/", "--dev", "/dev", "--proc", "/proc", "--tmpfs", "/tmp",
+                        "--tmpfs", str(pathlib.Path.home()), "--ro-bind", str(real), str(real),
+                        "--ro-bind", str(HERE), str(HERE), "--bind", str(CACHE), str(CACHE), "--unshare-net", "--unshare-pid",
+                        "--die-with-parent", py, str(HERE / "run_program.py"), str(HERE / "programs" / f"{name}.py"), str(out)]
+                       + [v for k, v in JOBS[name].items() if k == "strip"],
+                       capture_output=True, text=True, timeout=180)
+    return name, out.exists(), (r.stdout.strip().split("\n")[-1] if out.exists() else r.stderr.strip()[-600:])
+
+
+def directions(n):
+    i = np.arange(n) + .5
+    z, a = 1 - 2 * i / n, np.pi * (1 + 5 ** .5) * i
+    r = np.sqrt(1 - z * z)
+    return np.stack([r * np.cos(a), r * np.sin(a), z], 1)
+
+
+def silhouette(tris, d, px=2400):
+    """Area covered by the triangles seen from direction d, by filling them into a mask."""
+    u = np.cross(d, [0, 0, 1] if abs(d[2]) < .9 else [1, 0, 0]); u /= np.linalg.norm(u)
+    q = np.stack([tris @ u, tris @ np.cross(d, u)], -1)
+    lo = q.min((0, 1)); s = px / (q.max((0, 1)) - lo).max()
+    im = Image.new("1", (px + 3, px + 3)); dr = ImageDraw.Draw(im)
+    for t in (q - lo) * s:
+        dr.polygon([tuple(x) for x in t], fill=1)
+    a = np.asarray(im)
+    edge = (a[1:] != a[:-1]).sum() + (a[:, 1:] != a[:, :-1]).sum()
+    return (a.sum() - edge * .5 * .785) / s ** 2                    # the fill reaches half a pixel past each edge
+
+
+def pack(name):
+    z = np.load(CACHE / f"{name}.npz")
+    p, n, c = z["p"].astype(float), z["n"], z["c"]
+    keep = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) > 1e-9 * np.ptp(p) ** 2
+    p, n, c = p[keep], n[keep], c[keep]
+    p -= (p.max((0, 1)) + p.min((0, 1))) / 2
+    p /= np.sqrt(np.mean([silhouette(p, d) for d in directions(100)]))
+    ext = float(np.abs(p).max())
+    key = np.concatenate([np.round(p / ext * 32767).astype(np.int16).reshape(-1, 3),
+                          np.round(n * 127).astype(np.int16).reshape(-1, 3),
+                          np.repeat(np.round(np.clip(c, 0, 1) ** (1 / 2.2) * 255).astype(np.int16), 3, 0)], 1)
+    v, idx = np.unique(key, axis=0, return_inverse=True)
+    assert len(v) < 65536, name
+    pad = lambda a, t: np.pad(a, ((0, 0), (0, 1))).astype(t).tobytes()
+    blob = pad(v[:, :3], "<i2") + pad(v[:, 3:6], "i1") + pad(v[:, 6:], "u1") + idx.astype("<u2").tobytes()
+    size = np.ptp(p.reshape(-1, 3), axis=0)
+    return dict(name=name, verts=len(v), tris=len(p), ext=ext, r=float(np.linalg.norm(p, axis=2).max()),
+                size=[round(float(x), 3) for x in size]), blob + b"\0" * (-len(blob) % 4)
+
+
+if __name__ == "__main__":
+    CACHE.mkdir(exist_ok=True)
+    todo = sys.argv[2:] or [n for n in ORDER if (HERE / "programs" / f"{n}.py").exists()]
+    with ThreadPoolExecutor(4) as ex:
+        for name, ok, msg in ex.map(lambda n: run(sys.argv[1], n), todo):
+            print("ok  " if ok else "FAIL", name, msg)
+    have = [n for n in ORDER if (CACHE / f"{n}.npz").exists()]
+    from multiprocessing import Pool
+    with Pool(4) as pool:
+        done = pool.map(pack, have)
+    head, blobs, at = [], b"", 0
+    for h, b in done:
+        h["at"] = at; at += len(b); head.append(h); blobs += b
+        print(f"{h['name']:14s} {h['tris']:6d} tris {h['verts']:6d} verts  size at 1 m2: {h['size']}")
+    js = json.dumps(head, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
+    (HERE.parent.parent / "data" / "models.bin").write_bytes(struct.pack("<I", len(js)) + js + blobs)
+    print("models.bin", 4 + len(js) + len(blobs), "bytes")
