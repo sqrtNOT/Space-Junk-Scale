@@ -87,7 +87,7 @@ dialog h2{font-size:21px;line-height:1.2;margin:26px 0 8px}dialog p{margin:0 0 1
 <p>Orbits: about 20,900 objects use current published elements. Checked against SGP4, the standard satellite model, they land within about 11 km of where they should be, well under a pixel when the whole Earth is in view. For the other 14,500, mostly debris and dead hardware, the height, shape and tilt of the orbit are real, but where the object is along it is random; the “Estimated” button hides them. The data is from 24 December 2026. Positions drift as it ages, typically by about 150 km after two weeks, but heights hold up well.</p>
 <p>Sizes: 23,000 objects use catalogued dimensions, many of them marked as good to about 20 percent; roughly 9,000 debris pieces are sized from radar echoes with NASA’s Size Estimation Model, assuming a 70 cm radar wavelength; about 3,500 have no size and get the median for their type. Areas are averaged over all orientations, so a flat panel counts as half its face. Expect the total to be right to within a factor of two, against an overstatement of millions.</p>
 <p>Planes: 10,000 in the air is an estimate from about 105,000 scheduled flights a day averaging 2 to 2.5 hours each; it leaves out small private aircraft. The average airliner is taken as 340 m² seen from below, from published dimensions and a fleet of roughly 60 percent narrowbody, 20 percent widebody and 20 percent regional. All are placed 10 km up.</p>
-<p>Drawing: below about 8 pixels every object counts as pure white. Closer in, it becomes a 3D model, sized so that the area it covers, averaged over every angle, matches the catalogue. Broadside it covers more, edge-on less. The ISS, Tiangong and Hubble have models of their own; everything else gets the closest of ten simple types, so the shape, colours and which way it is facing are illustrative. Real sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
+<p>Drawing: below about 8 pixels every object counts as pure white. Closer in, it becomes a 3D model, sized so that the area it covers, averaged over every angle, matches the catalogue. Broadside it covers more, edge-on less. The ISS, Tiangong and Hubble have models of their own; everything else gets the closest of 13 types, seven of them kinds of wreckage, so the shape, colours and which way it is facing are illustrative. Real sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
 <h2>Sources</h2>
 <p>Orbits from <a href="https://celestrak.org/">CelesTrak</a>. Dimensions from <a href="https://planet4589.org/space/gcat/">Jonathan McDowell’s General Catalog of Artificial Space Objects</a>. Starlink’s move to lower orbits from <a href="https://www.theregister.com/2026/01/02/starlink_lower_orbits/">The Register</a>. Radar size model from <a href="https://ntrs.nasa.gov/citations/20190028719">NASA/TP-2019-220302</a>. Small debris counts from <a href="https://www.sdo.esoc.esa.int/environment_report/Space_Environment_Report_latest.pdf">ESA’s Space Environment Report, September 2026</a>. Airliner fleet mix from <a href="https://www.iata.org/en/iata-repository/publications/economic-reports/the-global-commercial-aircraft-fleet/">IATA</a>. Coastlines from Natural Earth. Most 3D models generated with <a href="https://sandflow.ai/dust/">Dust 9B</a>.</p>
 <p>Made by <a href="https://sqrtnot.github.io/">sqrtNOT</a>. More about how it was built on <a href="https://sqrtnot.github.io/satellites-at-true-scale.html">my portfolio</a>.</p>
@@ -172,16 +172,24 @@ void main(){vec2 d=c-gl_FragCoord.xy;float A=cover(d,body);
 // close up: a 3D model, placed in metres around the object's own centre so nothing jitters
 const VM=`#version 300 es
 precision highp float;
-layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec3 c;
-uniform mat3 rot;uniform float size,F;uniform vec3 at;uniform vec2 res,range;out vec3 N,V,K;
-void main(){vec3 v=rot*p*size;N=rot*n;K=pow(c,vec3(2.2));V=vec3(at.xy+v.xy,v.z-at.z);float d=-V.z;
+layout(location=0) in vec3 p;layout(location=1) in vec3 n;layout(location=2) in vec4 c;
+uniform mat3 rot;uniform float size,ext,F;uniform vec3 at;uniform vec2 res,range;out vec3 N,V,K,Q;flat out float kind;
+void main(){vec3 v=rot*p*size;N=rot*n;K=pow(c.rgb,vec3(2.2));kind=c.a*3.;Q=p*ext;V=vec3(at.xy+v.xy,v.z-at.z);float d=-V.z;
  gl_Position=vec4(V.xy*F/(res*.5),((range.y+range.x)*d-2.*range.x*range.y)/(range.y-range.x),d);}`
 const FM=`#version 300 es
 precision highp float;
-in vec3 N,V,K;out vec4 o;
+in vec3 N,V,K,Q;flat in float kind;uniform vec3 up;out vec4 o;      // kind: 0 paint, 1 bare metal, 2 gold foil, 3 solar cells
+vec3 hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
+vec3 facet(vec3 p){vec3 i=floor(p),b=vec3(0);float m=9.;           // crinkles: flat facets, each tilted its own way
+ for(int k=0;k<27;k++){vec3 c=i+vec3(k%3,(k/3)%3,k/9)-1.,h=hash(c);vec3 d=c+h-p;float l=dot(d,d);if(l<m){m=l;b=h;}}return b*2.-1.;}
+vec3 sky(vec3 r,vec3 l){float s=max(dot(r,l),0.);                  // what a mirror up there would show: black sky, Earth, Sun
+ return mix(vec3(.05,.055,.065),vec3(.30,.42,.50),smoothstep(.15,-.45,dot(r,up)))+vec3(1.,.96,.9)*(2.2*pow(s,60.)+.55*pow(s,6.));}
 void main(){vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.),e=normalize(-V),l=normalize(vec3(-.45,.65,.6));
- float k=max(dot(n,l),0.),f=max(dot(n,normalize(vec3(.8,-.2,.3))),0.),h=pow(max(dot(n,normalize(l+e)),0.),40.);
- o=vec4(K*(.16+1.15*k+.22*f)+.22*h*k,1);}`
+ if(kind>1.5&&kind<2.5){float w=max(length(dFdx(Q)),length(dFdy(Q)));n=normalize(n+.42*facet(Q*16.)*(1.-smoothstep(.02,.06,w))+.22*facet(Q*41.+7.)*(1.-smoothstep(.008,.024,w)));}
+ float k=max(dot(n,l),0.),f=max(dot(n,normalize(vec3(.8,-.2,.3))),0.),h=pow(max(dot(n,normalize(l+e)),0.),40.),rim=pow(1.-max(dot(n,e),0.),4.);
+ vec3 m=sky(reflect(-e,n),l),d=K*(.13+.98*k+.2*f);
+ if(!gl_FrontFacing){d*=.45;m*=.35;}                                 // inside of a torn shell
+ o=vec4(kind<.5?d+.16*h*k+.10*rim*m:kind<1.5?.55*d+K*m*.95+.2*rim*m:kind<2.5?.38*d+K*m*1.7:d+(.10+.5*rim)*m,1);}`
 const VF=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`
 const FF=`#version 300 es
@@ -208,12 +216,12 @@ function initGL(img){
   nearTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,nearTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
 }
 // which model stands in for which object: exact for three famous ones, the closest type for the rest
-const pick=(id,type,name,np)=>({25544:'iss',48274:'tiangong',20580:'hubble'})[id]||(type===1?'stage':type===2?['frag_panel','frag_bracket','frag_tank','frag_solar'][id%4]:name.startsWith('STARLINK')?(np>1?'sat_flat_wings':'sat_flat'):np>1?'sat_two_wings':np?'sat_flat':id<22000?'sat_drum':'sat_box')
+const pick=(id,type,name,np)=>({25544:'iss',48274:'tiangong',20580:'hubble'})[id]||(type===1?'stage':type===2?['deb_wing','deb_corner','deb_skin','deb_dish','deb_truss','deb_thruster','deb_tank'][id%7]:name.startsWith('STARLINK')?(np>1?'sat_flat_wings':'sat_flat'):np>1?'sat_two_wings':np?'sat_flat':id<22000?'sat_drum':'sat_box')
 function loadModels(b){
   const n=new DataView(b).getUint32(0,true),M=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));models={}
   for(const m of M){
     let o=4+n+m.at;const v=gl.createVertexArray();gl.bindVertexArray(v)
-    for(const[l,t,w]of[[0,gl.SHORT,8],[1,gl.BYTE,4],[2,gl.UNSIGNED_BYTE,4]]){gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(b,o,m.verts*w),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,3,t,true,w,0);o+=m.verts*w}
+    for(const[l,t,w,c]of[[0,gl.SHORT,8,3],[1,gl.BYTE,4,3],[2,gl.UNSIGNED_BYTE,4,4]]){gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(b,o,m.verts*w),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,t,true,w,0);o+=m.verts*w}
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(b,o,m.tris*6),gl.STATIC_DRAW);gl.bindVertexArray(null);models[m.name]={...m,vao:v}
   }
   O.model=[];for(let k=0;k<N;k++)O.span[k]=2*models[O.model[k]=pick(O.id[k],O.type[k],names[k],O.np[k])].r*Math.sqrt(O.area[k])
@@ -242,7 +250,7 @@ function drawModels(){
   gl.bindFramebuffer(gl.FRAMEBUFFER,msFb);gl.viewport(0,0,W,H);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);gl.useProgram(P3.p);const u=P3.u;gl.uniform2f(u.res,W,H);gl.uniform1f(u.F,F)
   close.sort((a,b)=>b[3]-a[3])                       // far to near, each with its own depth range
   for(const[k,x,y,d]of close){const m=models[O.model[k]],g=Math.sqrt(O.area[k]),r=m.r*g
-    gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix3fv(u.rot,false,attitude(k));gl.uniform1f(u.size,m.ext*g);gl.uniform3f(u.at,x,y,d);gl.uniform2f(u.range,Math.max(d-r,d*.02),d+r)
+    gl.clear(gl.DEPTH_BUFFER_BIT);gl.uniformMatrix3fv(u.rot,false,attitude(k));gl.uniform1f(u.size,m.ext*g);gl.uniform1f(u.ext,m.ext);{const z=norm(at(k));gl.uniform3f(u.up,dot(z,cam.R),dot(z,cam.U),dot(z,cam.B))}gl.uniform3f(u.at,x,y,d);gl.uniform2f(u.range,Math.max(d-r,d*.02),d+r)
     gl.bindVertexArray(m.vao);gl.drawElements(gl.TRIANGLES,m.tris*3,gl.UNSIGNED_SHORT,0)}
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null)
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,msFb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,nearFb);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST)
@@ -420,7 +428,7 @@ async function load(){
   $('go').innerHTML='<option value="" hidden>Selected object</option>'+places.map((p,i)=>`<option value="${i}">${p.n}</option>`).join('')+'<option value="rand">A random object</option>'
   $('go').value='0'
   initGL(img)
-  try{const r=await fetch('data/models.bin');if(!r.ok)throw Error(r.status);loadModels(await r.arrayBuffer())}catch(e){models=null;console.warn('No 3D models, drawing plain shapes instead',e)}
+  fetch('data/models.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>{loadModels(b);syncZoom();dirty=true}).catch(e=>{models=null;console.warn('No 3D models, drawing plain shapes instead',e)}) // only needed close up, so the page does not wait
 }
 let last=0,lastR=0
 function frame(now){

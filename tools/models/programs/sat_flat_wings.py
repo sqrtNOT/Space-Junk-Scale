@@ -2,10 +2,10 @@ import sand3d as s3d
 
 
 def satellite():
-    bus = s3d.at(central_body(), x=632, y=-120, z=-1500)
+    bus = s3d.at(central_body(), x=632, y=-120, z=-330)
     wing = s3d.at(solar_wing(), x=9120, y=-190, z=-120)
     twin = s3d.transform(s3d.copy(wing), mirror="x", x=1264)
-    panel = s3d.at(antenna_panel(), x=2120, y=-120, z=-2620)
+    panel = s3d.at(antenna_panel(), x=2120, y=-120, z=-480)
     panel_twin = s3d.transform(s3d.copy(panel), mirror="x", x=1264)
     return s3d.assembly("satellite", bus, wing, twin, panel, panel_twin)
 

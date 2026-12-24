@@ -58,7 +58,9 @@ The orbits are moved to the date in `T0` at the top of the script. If you change
 
 ## The 3D models
 
-`data/models.bin` holds 13 small meshes: four kinds of debris, a rocket stage, five types of satellite, and the ISS, Tiangong and Hubble. Eleven were written by [Dust 9B](https://huggingface.co/Sandflow/dust-research-v1-9b), a model that turns a text prompt into a short [Sand3D](https://github.com/Sandflow-ai/sand3d) program. Two of those programs have small fixes by hand (Hubble's dish and the cells on the box satellite). The ISS and Tiangong programs are written by hand from the stations' real dimensions.
+`data/models.bin` holds 16 small meshes: seven kinds of debris, a rocket stage, five types of satellite, and the ISS, Tiangong and Hubble. Thirteen were written by [Dust 9B](https://huggingface.co/Sandflow/dust-research-v1-9b), a model that turns a text prompt into a short [Sand3D](https://github.com/Sandflow-ai/sand3d) program. Some of those programs have small fixes by hand, such as the gold foil on the debris corner. The ISS and Tiangong are written by hand from the stations' real dimensions, and so is the piece of rocket skin.
+
+The debris starts as intact parts: a solar wing, a body corner with its electronics, a dish, a thruster, a tank, a boom and a rocket's wall. `tools/models/damage.py` then tears, bends and crumples them, following the `damage` steps in `prompts.json`.
 
 The prompts are in `tools/models/prompts.json` and the programs in `tools/models/programs/`. To rebuild the meshes from the programs, you need NumPy, Pillow, bubblewrap and a Python with `bpy` and `sand3d`:
 
