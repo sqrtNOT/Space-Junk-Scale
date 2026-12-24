@@ -4,7 +4,7 @@ Every tracked satellite, rocket stage and piece of debris around Earth, with eac
 
 Space junk maps usually draw each object as at least one pixel. With the whole Earth in view a pixel is about 40 km across, so a screw and a space station both look like a floating city. Here an object that covers a ten-millionth of a pixel lights it by a ten-millionth. At true brightness the sky around Earth is black, and the usual map turns out to overstate the area of what is up there by about 70 million times.
 
-**Live:** https://sqrtnot.github.io/satellites-at-true-scale/ - write-up on [my portfolio](https://sqrtnot.github.io/satellites-at-true-scale.html)
+**Live:** https://sqrtnot.github.io/Space-Junk-Scale/ - write-up on [my portfolio](https://sqrtnot.github.io/satellites-at-true-scale.html)
 
 ## What you can do
 
