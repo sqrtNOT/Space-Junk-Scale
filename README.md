@@ -1,0 +1,66 @@
+# Satellites at true scale
+
+Every tracked satellite, rocket stage and piece of debris around Earth, with each pixel shaded only by the area they really cover.
+
+Space junk maps usually draw each object as at least one pixel. With the whole Earth in view a pixel is about 40 km across, so a screw and a space station both look like a floating city. Here an object that covers a ten-millionth of a pixel lights it by a ten-millionth. At true brightness the sky around Earth is black, and the usual map turns out to overstate the area of what is up there by about 70 million times.
+
+**Live:** https://sqrtnot.github.io/satellites-at-true-scale/ - write-up on [my portfolio](https://sqrtnot.github.io/satellites-at-true-scale.html)
+
+## What you can do
+
+- Drag the divider between the one-pixel-minimum map and true area.
+- Boost the brightness evenly until something shows, which keeps relative density right.
+- Zoom from geostationary orbit down to one spacecraft, where the same calculation draws it at its real size.
+- Hide the objects whose position is estimated.
+- In "How it works", see how much of the sky everything in orbit would cover if it were all overhead, next to the Moon and to air traffic.
+
+## How it works
+
+Each object is a few rectangles whose total area is its average cross-section. A WebGL 2 shader works out the exact overlap of each rectangle with each pixel and adds it to a floating-point buffer. There is no minimum size, and total light is conserved as objects move between pixels. Objects above about 8 pixels switch to a drawn spacecraft, rocket stage or fragment with the same area.
+
+Orbits are Kepler motion plus the steady drift caused by Earth's equatorial bulge (J2). Against SGP4, the standard model, the median error is about 11 km while the data is fresh and about 150 km after two weeks.
+
+## What is real and what is estimated
+
+- **Orbits:** 20,938 of 35,433 objects use published elements from 24 December 2026. For the rest the height, shape and tilt are real, but the position along the orbit is random.
+- **Sizes:** about 23,000 objects have catalogued dimensions. About 9,000 pieces of debris are sized from radar cross-section with NASA's Size Estimation Model, and about 3,500 get the median for their type. The total should be right to within a factor of two.
+- **Not drawn:** debris too small to track. ESA's estimates put it at about 0.25% of the total area.
+- **Air traffic:** the number of airliners in the air (10,000) and their average size (340 m²) are rough estimates.
+
+## Running locally
+
+There's no build step. The page loads files from `data/`, so serve the folder over HTTP:
+
+```bash
+python3 -m http.server 8741
+```
+
+Then open http://localhost:8741.
+
+`node tests/check.mjs` runs the page's own orbit code and checks it against stored SGP4 positions, the Sun-synchronous turn rate, and the size data. `tests/check_against_sgp4.py` compares every published orbit and needs `numpy`, `sgp4` and the raw data below.
+
+## Rebuilding the data
+
+Download these into one folder, then run the script (needs Pillow):
+
+| Save as | From |
+|---|---|
+| `satcat_full.csv` | https://celestrak.org/pub/satcat.csv |
+| `gp_*.csv` (one per group) | `https://celestrak.org/NORAD/elements/gp.php?GROUP=<group>&FORMAT=csv` for `active`, `cosmos-1408-debris`, `cosmos-2251-debris`, `fengyun-1c-debris`, `iridium-33-debris`, `visual`, `last-30-days`, and `?SPECIAL=` for `GPZ-PLUS`, `DECAYING` |
+| `gcat_satcat.tsv`, `gcat_satcat100k.tsv` | https://planet4589.org/space/gcat/tsv/cat/satcat.tsv and `satcat100k.tsv` |
+| `land.json` | https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json |
+
+```bash
+python3 tools/build_data.py <download_dir> data
+```
+
+The orbits are moved to the date in `T0` at the top of the script. If you change it, change `T0` in `index.html` and rebuild `tests/sgp4_reference.json` too.
+
+## Sources
+
+- Orbits: [CelesTrak](https://celestrak.org/)
+- Dimensions: Jonathan McDowell's [General Catalog of Artificial Space Objects](https://planet4589.org/space/gcat/), CC BY 4.0
+- Radar size model: [NASA/TP-2019-220302](https://ntrs.nasa.gov/citations/20190028719)
+- Small debris counts: [ESA Space Environment Report](https://www.sdo.esoc.esa.int/environment_report/Space_Environment_Report_latest.pdf), September 2026
+- Airliner fleet mix: [IATA](https://www.iata.org/en/iata-repository/publications/economic-reports/the-global-commercial-aircraft-fleet/)
+- Coastlines: [Natural Earth](https://www.naturalearthdata.com/), via world-atlas
