@@ -1,10 +1,11 @@
 """Build objects.csv: every catalogued object in Earth orbit, with an orbit and a real size.
-usage: python3 -I build_data.py <raw data dir> <out dir>
+usage: python3 -I build_data.py <raw data dir> <out dir> [YYYY-MM-DD]   the date the orbits are moved to, today if left out
 Raw inputs: CelesTrak satcat.csv + GP csv files, J. McDowell's GCAT satcat.tsv, world-atlas land-110m.json"""
 import csv,glob,math,random,statistics,sys,json,collections,base64,io
 from datetime import datetime,timezone
 raw,out=sys.argv[1:3]; random.seed(1)
-MU=398600.4418; RE=6378.137; J2=1.08262668e-3; T0=datetime(2026,12,24,tzinfo=timezone.utc); LAM=0.70
+DAY=sys.argv[3] if len(sys.argv)>3 else datetime.now(timezone.utc).strftime('%Y-%m-%d')
+MU=398600.4418; RE=6378.137; J2=1.08262668e-3; T0=datetime.fromisoformat(DAY).replace(tzinfo=timezone.utc); LAM=0.70
 f=lambda s:float(s) if s not in('','-',None) else 0.0
 def num(s):
     try:return float(s)
@@ -82,9 +83,10 @@ for r in csv.DictReader(open(raw+'/satcat_full.csv')):
         O,w,M=(random.random()*2*math.pi for _ in range(3))
     rows.append([k,r['OBJECT_NAME'],typ,a,ec,i,O,w,M,real,shape(k,typ,f(r['RCS']))])
 med={t:statistics.median(x[10][0]*x[10][1]+x[10][2]*x[10][3] for x in rows if x[2]==t and x[10]) for t in('PAY','R/B','DEB')}
+n=collections.Counter(x[10][5] if x[10] else 'median' for x in rows)
 tot=collections.Counter();cnt=collections.Counter();src=collections.Counter()
 with open(out+'/objects.csv','w',newline='') as fh:
-    W=csv.writer(fh,lineterminator='\n'); W.writerow('id,name,type,a_km,ecc,inc,raan,argp,M,known,bw,bh,pl,pw,np'.split(','))
+    W=csv.writer(fh,lineterminator='\n'); W.writerow('id,name,type,a_km,ecc,inc,raan,argp,M,known,bw,bh,pl,pw,np'.split(',')+[f"epoch={DAY} dim={n['dim']+n['spec']} rcs={n['rcs']} median={n['median']}"]) # the page reads its date from here
     for x in rows:
         s=x[10]
         if not s: q=math.sqrt(med.get(x[2],med['DEB'])); s=(q,q,0,0,0,'median')

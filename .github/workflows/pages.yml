@@ -1,0 +1,44 @@
+# The site is served from the gh-pages branch, which is main plus the newest satellite data.
+# Every push to main publishes it. Once a week it also fetches fresh orbits. Main itself is never changed.
+name: Publish
+on:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '23 5 * * 1' # Mondays, 05:23 UTC
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: pages
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Keep the live data if it is newer than main's
+        run: bash tools/keep_newer_data.sh origin/gh-pages
+      - uses: actions/setup-python@v5
+        if: github.event_name != 'push'
+        with:
+          python-version: '3.13'
+      - name: Fetch, rebuild and check this week's data
+        if: github.event_name != 'push'
+        run: |
+          pip install --quiet pillow numpy sgp4
+          python tools/update_data.py "$RUNNER_TEMP/raw"
+      - name: Publish
+        run: |
+          if ! git diff --quiet HEAD -- data tests; then
+            git config user.name 'github-actions[bot]'
+            git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+            git commit -qm "Satellite data from $(head -1 data/objects.csv | grep -oP 'epoch=\K[0-9-]+')" data/objects.csv tests/sgp4_reference.json
+          fi
+          git push --force origin HEAD:gh-pages

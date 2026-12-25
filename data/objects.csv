@@ -1,4 +1,4 @@
-id,name,type,a_km,ecc,inc,raan,argp,M,known,bw,bh,pl,pw,np
+id,name,type,a_km,ecc,inc,raan,argp,M,known,bw,bh,pl,pw,np,epoch=2026-12-24 dim=23014 rcs=8958 median=3461
 5,VANGUARD 1,0,8612.64,0.18409,0.5979,0.8442,5.3246,4.7989,0,0.0886,0.0886,0,0,0
 11,VANGUARD 2,0,8100.64,0.14449,0.5737,1.6026,3.1129,2.8242,0,0.443,0.443,0,0,0
 12,VANGUARD R/B,1,8296.64,0.16434,0.5742,4.0941,4.9557,0.5897,0,0.689,1.48,0,0,0

@@ -17,7 +17,9 @@
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%;scrollbar-width:thin;scrollbar-color:#35403e #0d1111}
 body{margin:0;background:#000;color:var(--ink);font:16px/1.45 "Instrument Sans",system-ui,sans-serif;display:grid;grid-template-rows:auto minmax(max(320px,52vh),1fr) auto;overflow:hidden auto}
-header{display:flex;flex-wrap:wrap;gap:10px 36px;align-items:end;justify-content:space-between;padding:14px 20px;background:var(--panel)}
+header{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:4px 28px;align-items:center;padding:12px 20px;background:var(--panel)}
+header dl{grid-row:1/3;grid-column:2}header #how{grid-row:1/3;grid-column:3}
+#fact{margin:0;font-size:15px;color:var(--dim)}#fact b{color:var(--ink);font-weight:600}#fact button{all:unset;cursor:pointer;color:var(--ink);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}#fact button:hover{color:#fff}#fact button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 h1{font-size:clamp(24px,3.4vw,36px);line-height:1.05;margin:0;font-weight:600;letter-spacing:-.02em}
 dl{display:flex;flex-wrap:wrap;gap:6px 28px;margin:0}
 dt{font-size:13px;color:var(--dim)}dd{margin:0;font-weight:600;font-size:17px;font-variant-numeric:tabular-nums}
@@ -37,44 +39,54 @@ canvas:active{cursor:grabbing}
 form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr) auto;gap:10px 24px;padding:12px 20px 14px;background:var(--panel);align-items:end}
 label,.lab{display:block;font-size:14px;color:var(--dim)}
 label output{color:var(--ink);font-weight:600;float:right;font-variant-numeric:tabular-nums}
-select,button{font:inherit;color:var(--ink);background:#1a2020;border:1px solid var(--line);border-radius:8px;height:44px;padding:0 12px;width:100%;cursor:pointer}
+select,button,#go{font:inherit;color:var(--ink);background:#1a2020;border:1px solid var(--line);border-radius:8px;height:44px;padding:0 12px;width:100%;cursor:pointer}
 button{width:auto;white-space:nowrap}button:hover,select:hover{border-color:var(--dim)}
 button{color:var(--dim)}[aria-pressed=true]{background:#35403e;color:#fff;border-color:#55625f}#how,#auto,#close{color:var(--ink)}
 input[type=range]{width:100%;height:44px;margin:0;accent-color:#93a19d;display:block;cursor:pointer}
 :focus-visible{outline:2px solid #fff;outline-offset:2px}
+.find{position:relative}#go{cursor:text}#go::placeholder{color:var(--dim);opacity:1}
+#hits{position:absolute;left:0;bottom:calc(100% - 18px);z-index:3;width:max(100%,340px);max-width:calc(100vw - 32px);max-height:min(420px,46vh);overflow:auto;margin:0;padding:6px;list-style:none;background:#1a2020;border:1px solid #55625f;border-radius:10px;box-shadow:0 8px 30px #000a}
+#hits li{padding:8px 10px;border-radius:6px;cursor:pointer;line-height:1.3}#hits li small{display:block;font-size:13px;color:var(--dim)}#hits [aria-selected=true],#hits [role=option]:hover{background:#35403e}#hits .none{cursor:default;color:var(--dim)}
 .row{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
 .row select{width:auto}.row i{flex:1}
 .seg{display:flex}.seg button{border-radius:0;margin-left:-1px}.seg button:first-child{border-radius:8px 0 0 8px;margin:0}.seg button:last-child{border-radius:0 8px 8px 0}
 dialog{background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:0 24px 24px;max-width:720px;width:calc(100% - 32px);max-height:88%}
 dialog::backdrop{background:#000a}
-dialog h2{font-size:21px;line-height:1.2;margin:26px 0 8px}dialog p{margin:0 0 10px;max-width:66ch}a{color:inherit}
+#bar{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -24px;padding:10px 24px;background:var(--panel);border-bottom:1px solid var(--line);font-size:18px;font-weight:600}
+dialog h2{scroll-margin-top:76px;font-size:21px;line-height:1.2;margin:26px 0 8px}dialog p{margin:0 0 10px;max-width:66ch}a{color:inherit}
 #sky{display:block;width:100%;margin:14px 0 16px;overflow:visible}#sky text{fill:var(--dim);font-size:14px}#bands{display:block;width:100%;margin:14px 0 6px}#bands text{fill:var(--dim);font-size:13px}#bands .b{fill:var(--ink);font-size:14px}#bandkey{font-size:14px;color:var(--dim)}#bandkey i{display:inline-block;width:12px;height:12px;border-radius:2px;margin:0 6px -1px 0}#bandkey i+i,#bandkey i:nth-of-type(2){margin-left:14px}#bandtip{display:block;color:var(--ink);min-height:1.45em}#sky .b{fill:var(--ink);font-weight:600}
-#close{position:sticky;top:12px;float:right;margin:12px -8px 0 12px}
 @media(max-width:800px){form{gap:6px 14px;padding:8px 16px 10px}.row{gap:6px}.row button,.row select,#auto{padding:0 9px;font-size:14px}.row i{display:none}}
-@media(max-width:600px){header{padding:10px 16px}dl{gap:4px 18px}dd{font-size:15px}form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;padding:8px 16px 10px}form>:first-child,form>.vis{grid-column:auto}form>:nth-child(1){order:-2}form>.vis{order:-1;align-self:end}button,select{padding:0 9px;font-size:15px}.row i{display:none}#tl{left:16px}#tr{right:16px}#note{left:16px;right:16px;font-size:14px}}
+@media(max-width:960px){header{grid-template-columns:minmax(0,1fr) auto}header dl{grid-row:3;grid-column:1/-1}header #how{grid-row:1;grid-column:2}#fact{grid-column:1/-1}}
+@media(max-width:600px){header{padding:8px 16px;column-gap:10px}h1{font-size:22px}#mode{order:-2}#speed{order:-1}#fact{font-size:14px}header dl{display:grid;grid-template-columns:auto auto auto;gap:14px;justify-content:space-between;align-items:end}dt{font-size:12px;line-height:1.25;max-width:17ch}dd{font-size:15px}body{grid-template-rows:auto minmax(240px,1fr) auto}#bar{margin:0 -18px;padding:8px 18px}dialog{padding:0 18px 20px}form{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 16px;padding:8px 16px 10px}form>:first-child,form>.vis{grid-column:auto}form>:nth-child(1){order:-2}form>.vis{order:-1;align-self:end}button,select{padding:0 9px;font-size:15px}#go{font-size:16px;padding:0 10px}.row i{display:none}#tl{left:16px}#tr{right:16px}#note{left:16px;right:16px;font-size:14px}}
+@media(max-height:500px) and (min-width:600px){ /* a phone on its side: picture on the left, everything else beside it */
+body{grid-template:auto minmax(0,1fr)/minmax(0,1fr) 312px;overflow:hidden}#stage{grid-area:1/1/3/2}
+header{grid-area:1/2;grid-template-columns:minmax(0,1fr) auto;padding:8px 14px;gap:4px 10px}h1{font-size:19px}#how{padding:0 9px;font-size:14px;height:40px}#fact{font-size:13px}header dl{display:none}label,.lab{font-size:13px}
+form{grid-area:2/2;overflow:auto;align-content:start;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:4px 14px;padding:4px 14px 12px}form>.find,form>.vis{grid-column:1/-1}form>.find{order:-2}form>.vis{order:-1}#hits{position:static;width:100%;max-height:170px;margin-top:4px}}
 </style></head><body>
 <header><h1>Satellites at true scale</h1>
-<dl><div><dt>Objects in view</dt><dd id="inview">–</dd></div><div><dt>Fullest pixel is covered</dt><dd id="full">–</dd></div><div><dt>Dots overstate small objects by</dt><dd id="over">–</dd></div></dl></header>
+<p id="fact">All of it overhead at once would cover <b id="share">a tiny part</b> of the sky. <button type="button" id="see">See how small that is</button></p>
+<dl><div><dt>Objects in view</dt><dd id="inview">–</dd></div><div><dt>Fullest pixel is covered</dt><dd id="full">–</dd></div><div><dt>Dots overstate small objects by</dt><dd id="over">–</dd></div></dl><button type="button" id="how">How it works</button></header>
 <div id="stage"><canvas id="c" tabindex="0" aria-label="Earth and everything tracked in orbit. Drag or use arrow keys to turn, scroll or plus and minus to zoom, click an object to fly to it."></canvas>
 <div class="tag" id="tl">One pixel minimum<small>the usual space junk map</small></div><div class="tag" id="tr">True area<small id="gnote">each pixel as bright as it is full</small></div>
 <div id="div" role="slider" tabindex="0" aria-label="Comparison divider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"></div>
 <div id="note"></div>
 <div id="load"><p id="msg">Loading 35,000 orbits…</p></div></div>
 <form id="f">
-<label>Go to<select id="go"></select></label>
+<div class="find"><label for="go">Go to or search</label><input id="go" type="text" role="combobox" aria-expanded="false" aria-controls="hits" aria-autocomplete="list" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Name or catalogue number"><ul id="hits" role="listbox" aria-label="Places and objects" hidden></ul></div>
 <label>Zoom <output id="zo"></output><input type="range" id="zoom" min="0" max="1000" step="1"></label>
 <label>Brightness <output id="go2"></output><input type="range" id="gain" min="0" max="9" step="0.01" value="0"></label>
 <button type="button" class="vis" id="auto" aria-pressed="false">Boost until visible</button>
 <div class="row"><div class="seg" id="mode"><button type="button" data-v="split" aria-pressed="true">Compare</button><button type="button" data-v="true" aria-pressed="false">True area</button><button type="button" data-v="dots" aria-pressed="false">Dots</button></div>
 <div class="seg" id="types"><button type="button" data-t="0" aria-pressed="true">Satellites</button><button type="button" data-t="1" aria-pressed="true">Rocket stages</button><button type="button" data-t="2" aria-pressed="true">Debris</button></div>
 <button type="button" id="est" aria-pressed="true" title="Objects whose place along their orbit is not published">Estimated</button>
-<i></i><select id="speed" aria-label="Time speed"><option value="0">Paused</option><option value="1">Real time</option><option value="60" selected>60× speed</option><option value="600">600× speed</option></select><button type="button" id="how">How it works</button></div>
+<i></i><select id="speed" aria-label="Time speed"><option value="0">Paused</option><option value="1">Real time</option><option value="60" selected>60× speed</option><option value="600">600× speed</option></select></div>
 </form>
-<dialog id="dlg" aria-labelledby="dh"><button type="button" id="close">Close</button>
-<h2 id="dh">How a pixel gets its brightness</h2>
+<dialog id="dlg" aria-labelledby="dh"><div id="bar"><span id="dh">How it works</span><button type="button" id="close">Close</button></div>
+<h2>How a pixel gets its brightness</h2>
 <p>For every object, the page works out the exact fraction of each pixel its silhouette covers and adds that much light. A 10 m² satellite inside a pixel 20 km across lights it by 10 ÷ 400,000,000. Nothing is rounded up to a whole pixel, and the total light never changes as an object slides from one pixel to the next. Zoom in far enough and the object becomes a 3D model at its real size.</p>
 <p>At true brightness the right side looks empty because it is below what a screen can show: an 8-bit display needs a pixel to be about 1 part in 6,600 full before it leaves pure black. The brightness slider multiplies the light evenly, so relative density stays correct until a pixel reaches full white.</p>
-<h2>How much sky it could blot out</h2><p id="flat"></p><svg id="sky" role="img"></svg>
+<p>How much the dots overstate things depends on how big a pixel is, so the number at the top changes with your screen and zoom. Smaller pixels make smaller dots. The opening view overstates small objects about 50 million times on a 1440 × 900 screen, and about 12 million on one with twice as many pixels each way.</p>
+<h2 id="skyh">How much sky it could blot out</h2><p id="flat"></p><svg id="sky" role="img"></svg>
 <p>The whole sky here means everything above a flat horizon. Equal areas of sky get equal areas on screen, and everything is drawn as large as it would look. The dashed rings only mark where to look. Tiny debris is too small to track, so it is estimated from ESA’s counts of 1.5 million pieces of 1–10 cm and 230 million of 1 mm–1 cm. It isn’t in the 3D view.</p>
 <p id="real"></p>
 <h2>Compared with planes</h2><p id="air1"></p><p id="air2"></p>
@@ -82,10 +94,10 @@ dialog h2{font-size:21px;line-height:1.2;margin:26px 0 8px}dialog p{margin:0 0 1
 <p>Seen from above there are curved edges too. A satellite never goes further north or south than the tilt of its orbit, and it lingers near that limit, so Starlinks bunch up around 43° and 53° latitude.</p>
 <p style="margin:16px 0 0"><b>Tracked objects at each height</b></p><svg id="bands" role="img"></svg><p id="bandkey"><i style="background:#6ea3dc"></i>Published orbit <i style="background:#456690"></i>Place along orbit estimated <span id="bandtip"></span></p>
 <h2>What an empty picture doesn’t mean</h2>
-<p>Area shows how much material is up there, not how dangerous it is. Objects in low orbit cross paths at around 10 km/s, so each one sweeps a huge volume every year, and a 1 cm fragment can disable a satellite. In the busiest 25 km layer, about 450–475 km up, tracked objects average roughly 130 km apart.</p>
+<p>Area shows how much material is up there, not how dangerous it is. Objects in low orbit cross paths at around 10 km/s, so each one sweeps a huge volume every year, and a 1 cm fragment can disable a satellite. In late 2026, in the busiest 25 km layer, about 450–475 km up, tracked objects average roughly 130 km apart.</p>
 <h2>What is measured and what is estimated</h2>
-<p>Orbits: about 20,900 objects use current published elements. Checked against SGP4, the standard satellite model, they land within about 11 km of where they should be, well under a pixel when the whole Earth is in view. For the other 14,500, mostly debris and dead hardware, the height, shape and tilt of the orbit are real, but where the object is along it is random; the “Estimated” button hides them. The data is from 24 December 2026. Positions drift as it ages, typically by about 150 km after two weeks, but heights hold up well.</p>
-<p>Sizes: 23,000 objects use catalogued dimensions, many of them marked as good to about 20 percent; roughly 9,000 debris pieces are sized from radar echoes with NASA’s Size Estimation Model, assuming a 70 cm radar wavelength; about 3,500 have no size and get the median for their type. Areas are averaged over all orientations, so a flat panel counts as half its face. Expect the total to be right to within a factor of two, against an overstatement of millions.</p>
+<p>Orbits: <span id="nk">about 20,900</span> objects use published elements. Checked against SGP4, the standard satellite model, they typically land within about 11 km of where they should be, well under a pixel when the whole Earth is in view. About 3 in 100 are more than 100 km out. For the other <span id="ne">14,500</span>, mostly debris and dead hardware, the height, shape and tilt of the orbit are real, but where the object is along it is random; the “Estimated” button hides them. The data is from <span id="day">24 December 2026</span>. Positions drift as it ages, typically by about 150 km after two weeks, but heights hold up well.</p>
+<p>Sizes: <span id="nd">23,000</span> objects use catalogued dimensions, many of them marked as good to about 20 percent; <span id="nr">9,000</span> pieces, mostly debris, are sized from radar echoes with NASA’s Size Estimation Model, assuming a 70 cm radar wavelength; <span id="nm">3,500</span> have no size and get the median for their type. Areas are averaged over all orientations, so a flat panel counts as half its face. Expect the total to be right to within a factor of two, against an overstatement of millions.</p>
 <p>Planes: 10,000 in the air is an estimate from about 105,000 scheduled flights a day averaging 2 to 2.5 hours each; it leaves out small private aircraft. The average airliner is taken as 340 m² seen from below, from published dimensions and a fleet of roughly 60 percent narrowbody, 20 percent widebody and 20 percent regional. All are placed 10 km up.</p>
 <p>Drawing: below about 8 pixels every object counts as pure white. Closer in, it becomes a 3D model, sized so that the area it covers, averaged over every angle, matches the catalogue. Broadside it covers more, edge-on less. The ISS, Tiangong and Hubble have models of their own; everything else gets the closest of 13 types, seven of them kinds of wreckage, so the shape, colours and which way it is facing are illustrative. Real sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
 <h2>Sources</h2>
@@ -94,11 +106,11 @@ dialog h2{font-size:21px;line-height:1.2;margin:26px 0 8px}dialog p{margin:0 0 1
 </dialog>
 <script>
 {
-const $=i=>document.getElementById(i),RE=6378.137,MU=398600.4418,J2=1.08262668e-3,T0=Date.UTC(2026,11,24),TAU=Math.PI*2
+const $=i=>document.getElementById(i),RE=6378.137,MU=398600.4418,J2=1.08262668e-3,TAU=Math.PI*2
 const still=matchMedia('(prefers-reduced-motion:reduce)').matches
 const cv=$('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false})
 const fail=m=>{$('load').hidden=false;$('load').style.display='grid';$('msg').textContent=m}
-let N=0,O={},names=[],known,pos,inst,vis,t=(Date.now()-T0)/1000,speed=still?0:60
+let N=0,O={},names=[],pos,inst,vis,T0=0,t=0,speed=still?0:60
 const show=[1,1,1];let guess=true
 // ---------- camera
 const cam={target:-1,d:30000,yaw:-1.2,pitch:.35,fly:null,p:[0,0,0],R:[1,0,0],U:[0,1,0],B:[0,0,1]}
@@ -141,11 +153,12 @@ function propagate(){
     pos[3*k]=co*p-so*r;pos[3*k+1]=so*p+co*r;pos[3*k+2]=q*si[k]
   }
 }
+const shown=k=>show[O.type[k]]&&(guess||O.known[k])
 // camera space, 64-bit until the very end so a 10 cm object 5 m away stays put
 function project(){
   const[cx,cy,cz]=cam.p,[r0,r1,r2]=cam.R,[u0,u1,u2]=cam.U,[b0,b1,b2]=cam.B,cc=cx*cx+cy*cy+cz*cz;close=[]
   for(let k=0;k<N;k++){
-    const x=pos[3*k]-cx,y=pos[3*k+1]-cy,z=pos[3*k+2]-cz,dep=-(x*b0+y*b1+z*b2);let v=show[O.type[k]]&&(guess||O.known[k])&&dep>1e-4
+    const x=pos[3*k]-cx,y=pos[3*k+1]-cy,z=pos[3*k+2]-cz,dep=-(x*b0+y*b1+z*b2);let v=(k===cam.target||shown(k))&&dep>1e-4 // the chosen object always shows
     if(v){const vv=x*x+y*y+z*z,cv=cx*x+cy*y+cz*z;if(cv<0&&-cv<vv&&cc-cv*cv/vv<RE*RE)v=false}
     vis[k]=v?1:0;inst[3*k]=(x*r0+y*r1+z*r2)/dep*F;inst[3*k+1]=(x*u0+y*u1+z*u2)/dep*F;inst[3*k+2]=v?F/(dep*1000):0 // px, px, px per metre
     if(v&&models){const r=O.span[k]*.5*inst[3*k+2];if(r>4&&Math.abs(inst[3*k])<W/2+r&&Math.abs(inst[3*k+1])<H/2+r)close.push([k,(x*r0+y*r1+z*r2)*1000,(x*u0+y*u1+z*u2)*1000,dep*1000])}
@@ -316,11 +329,44 @@ $('speed').value=speed;$('speed').onchange=e=>speed=+e.target.value
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.v;for(const x of $('mode').children)x.setAttribute('aria-pressed',x===b);divider()}
 $('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.t;show[i]^=1;b.setAttribute('aria-pressed',!!show[i]);dirty=true}
 $('est').onclick=()=>{guess=!guess;$('est').setAttribute('aria-pressed',guess);dirty=true}
-$('how').onclick=()=>{$('dlg').showModal();blot()};$('close').onclick=()=>$('dlg').close();$('f').onsubmit=e=>e.preventDefault()
+$('how').onclick=()=>{$('dlg').showModal();$('dlg').scrollTop=0;blot()};$('see').onclick=()=>{$('dlg').showModal();blot();$('skyh').scrollIntoView()};$('close').onclick=()=>$('dlg').close();$('f').onsubmit=e=>e.preventDefault()
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()}
-const visit=k=>{flyTo(k,Math.max(.25,O.span[k]*1.9)/1000,...bestView(k));syncZoom()}
-let places=[]
-$('go').onchange=e=>{const v=e.target.value;if(v==='rand'){visit(Math.floor(Math.random()*N));e.target.value=''}else if(v){places[+v].go()}}
+// ---------- the "Go to" box: a list of places until you type, then a search. The chosen object's number goes in the address, so the link can be shared
+let places=[],hits=[],hit=-1,here=''
+const arrive=n=>{here=$('go').value=n;history.replaceState(null,'',cam.target<0?location.pathname+location.search:'#'+O.id[cam.target])}
+const visit=k=>{flyTo(k,Math.max(.25,O.span[k]*1.9)/1000,...bestView(k));syncZoom();arrive((places.find(p=>p.k===k)||{n:names[k]}).n)}
+const goTo=p=>{
+  if(p.k>=0)visit(p.k)
+  else if(p.d){flyTo(-1,p.d);syncZoom();arrive(p.n)}
+  else{const pool=[];for(let k=0;k<N;k++)if(shown(k))pool.push(k);visit(pool.length?pool[Math.floor(Math.random()*pool.length)]:Math.floor(Math.random()*N))}
+}
+function search(q){
+  q=q.trim().toUpperCase();if(!q)return places
+  const w=q.split(/\s+/),all=n=>w.every(x=>n.includes(x)),top=places.filter(p=>all(p.n.toUpperCase())),out=[]
+  for(let k=0;k<N;k++){const n=names[k].toUpperCase(),i=''+O.id[k],s=i===q||n===q?0:n.startsWith(q)?1:all(n)?2:i.startsWith(q)?3:9;if(s<9&&!top.some(p=>p.k===k))out.push([s,n.length,k])}
+  return[...top,...out.sort((a,b)=>a[0]-b[0]||a[1]-b[1]||a[2]-b[2]).slice(0,50).map(([,,k])=>({n:names[k],k}))]
+}
+function list(q){
+  hits=search(q);hit=q.trim()&&hits.length?0:-1
+  $('hits').replaceChildren(...hits.map((p,i)=>{const li=document.createElement('li');li.id='h'+i;li.role='option';li.textContent=p.n
+    if(p.k>=0){const s=document.createElement('small');s.textContent=`${['Satellite','Rocket stage','Debris'][O.type[p.k]]}, ${len(Math.hypot(...at(p.k))-RE)} up, no. ${O.id[p.k]}`;li.append(s)}
+    li.onclick=()=>{$('go').blur();goTo(p)};return li}))
+  if(!hits.length){const li=document.createElement('li');li.className='none';li.textContent='Nothing found. Try a name such as Starlink or Cosmos, or a catalogue number.';$('hits').append(li)}
+  $('hits').hidden=false;$('hits').scrollTop=0;$('go').setAttribute('aria-expanded','true');mark()
+}
+function mark(){[...$('hits').children].forEach((l,i)=>l.setAttribute('aria-selected',i===hit));if(hit>=0){$('go').setAttribute('aria-activedescendant','h'+hit);$('h'+hit).scrollIntoView({block:'nearest'})}else $('go').removeAttribute('aria-activedescendant')}
+const shut=()=>{$('hits').hidden=true;$('go').setAttribute('aria-expanded','false');$('go').removeAttribute('aria-activedescendant')}
+$('hits').onmousedown=e=>e.preventDefault() // keep the box focused, so the click lands before the list closes
+$('go').onfocus=()=>{if(N){$('go').select();list('')}};$('go').onclick=()=>{if($('hits').hidden&&N)list('')}
+$('go').oninput=()=>list($('go').value);$('go').onblur=()=>{shut();$('go').value=here}
+$('go').onkeydown=e=>{
+  const open=!$('hits').hidden
+  if(e.key==='ArrowDown'||e.key==='ArrowUp'){e.preventDefault();if(!open)return list('');if(hits.length){hit=e.key==='ArrowDown'?(hit+1)%hits.length:(hit<=0?hits.length:hit)-1;mark()}}
+  else if(e.key==='Enter'){e.preventDefault();if(open&&hits[hit]){const p=hits[hit];$('go').blur();goTo(p)}}
+  else if(e.key==='Escape'&&open){e.preventDefault();shut();$('go').value=here}
+}
+const openLink=()=>{const m=location.hash.match(/^#(\d+)$/),k=m?O.id.indexOf(+m[1]):-1;if(k>=0&&k!==cam.target)visit(k)}
+addEventListener('hashchange',openLink)
 {let dn=null;const D=$('div');D.onpointerdown=e=>{D.setPointerCapture(e.pointerId);dn=1};D.onpointerup=D.onpointercancel=()=>dn=null
 D.onpointermove=e=>{if(dn){dragged=true;const r=$('stage').getBoundingClientRect();split=Math.min(.98,Math.max(.02,(e.clientX-r.left)/r.width));divider()}}
 D.onkeydown=e=>{const s={ArrowLeft:-.02,ArrowRight:.02}[e.key];if(s){dragged=true;split=Math.min(.98,Math.max(.02,split+s));divider();e.preventDefault()}}}
@@ -330,7 +376,7 @@ const turn=(dx,dy)=>{cam.yaw-=dx*.006;cam.pitch=Math.min(1.55,Math.max(cam.targe
 cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pt.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy)
   if(pt.size===2){const[a,b]=[...pt.values()],l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomTo(cam.d*pinch/l);pinch=l}else turn(dx,dy)}
 cv.onpointerup=e=>{if(pt.size===1&&moved<5){const r=cv.getBoundingClientRect(),q=W/r.width,x=(e.clientX-r.left)*q-W/2,y=H/2-(e.clientY-r.top)*q;let b=-1,m=(14*q)**2
-  for(let k=0;k<N;k++)if(vis[k]){const d=(inst[3*k]-x)**2+(inst[3*k+1]-y)**2;if(d<m){m=d;b=k}}if(b>=0&&b!==cam.target){visit(b);$('go').value=''}}pt.delete(e.pointerId);pinch=0}
+  for(let k=0;k<N;k++)if(vis[k]){const d=(inst[3*k]-x)**2+(inst[3*k+1]-y)**2;if(d<m){m=d;b=k}}if(b>=0&&b!==cam.target)visit(b)}pt.delete(e.pointerId);pinch=0}
 cv.onpointercancel=e=>{pt.delete(e.pointerId);pinch=0}
 cv.addEventListener('wheel',e=>{e.preventDefault();zoomTo(cam.d*Math.exp(Math.max(-60,Math.min(60,e.deltaY*(e.deltaMode?30:1)))*.003))},{passive:false})
 cv.onkeydown=e=>{const a={ArrowLeft:[12,0],ArrowRight:[-12,0],ArrowUp:[0,12],ArrowDown:[0,-12]}[e.key];if(a)turn(...a);else if(e.key==='+'||e.key==='=')zoomTo(cam.d/1.25);else if(e.key==='-')zoomTo(cam.d*1.25);else return;e.preventDefault()}
@@ -349,7 +395,7 @@ function blot(){ // everything overhead at once, each object at the height it ha
   for(let k=0;k<N;k++){const d=Math.hypot(pos[3*k],pos[3*k+1],pos[3*k+2]),A=O.area[k],i=O.type[k];sr[i]+=A/((d-RE)*1000)**2;m2[i]+=A;spread+=A/(4*Math.PI*(d*1000)**2)}
   const tiny=(880+750)*sr[2]/m2[2] // debris too small to track, assumed to be as high as the tracked kind
   sky=[['All satellites',sr[0]],['All rocket stages',sr[1]],['All tracked debris',sr[2]],['All tiny debris',tiny]]
-  const SR=sr[0]+sr[1]+sr[2]+tiny,one=AIR.one/AIR.h**2,air=AIR.n*AIR.m2,airSR=air/AIR.h**2,deg=2*Math.sqrt(airSR/Math.PI)*180/Math.PI
+  const SR=sr[0]+sr[1]+sr[2]+tiny;$('share').textContent=pct(SR);const one=AIR.one/AIR.h**2,air=AIR.n*AIR.m2,airSR=air/AIR.h**2,deg=2*Math.sqrt(airSR/Math.PI)*180/Math.PI
   const far=Math.sqrt((m2[0]+m2[1]+m2[2]+1630)/SR)/AIR.h
   $('flat').textContent=`Suppose every object in orbit were above you at once, each at its current height, with none overlapping. Together they would take up ${pct(SR)} of the whole sky, or 1 part in ${big(TAU/SR)}. The full Moon takes up ${pct(MOON)}, about ${Math.round(MOON/SR)} times as much.`
   $('air1').textContent=`One airliner at cruising height takes up ${pct(one)} of the sky, about the same as everything in orbit combined. Around ${AIR.n.toLocaleString('en-US')} airliners are in the air at any moment. All of them overhead at once would fill ${pct(airSR)} of the sky, a patch ${Math.round(deg)}° wide and a little bigger than your fist at arm’s length. That is ${big(airSR/SR)} times as much sky as everything in orbit, mostly because planes are about ${Math.round(far)} times closer, which makes the same object look ${big(far*far)} times bigger.`
@@ -408,8 +454,9 @@ ${all.map((a,i)=>c(dx,y0+i*step,rad(a[1])*zoom,'#fff')+(rad(a[1])*zoom<1.5?`<cir
 // ---------- load
 async function load(){
   const r=await fetch('data/objects.csv');if(!r.ok)throw Error('The orbit list did not load.');const rd=r.body.getReader(),parts=[];let got=0
-  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('msg').textContent=`Loading 35,000 orbits… ${(got/1e6).toFixed(1)} of 3.1 MB`}
-  const L=(await new Blob(parts).text()).trim().split('\n').slice(1);N=L.length
+  for(;;){const{done,value}=await rd.read();if(done)break;parts.push(value);got+=value.length;$('msg').textContent=`Loading 35,000 orbits… ${(got/1e6).toFixed(1)} MB`}
+  const L=(await new Blob(parts).text()).trim().split('\n'),info=Object.fromEntries([...L.shift().matchAll(/(\w+)=([\w-]+)/g)].map(m=>m.slice(1)));N=L.length // the last column name says when the data is from and how sizes were found
+  T0=Date.parse(info.epoch+'T00:00Z');t=(Date.now()-T0)/1000
   for(const k of['a','e','inc','raan','argp','M','n','dO','dw','ci','si','b','area','span'])O[k]=new Float64Array(N)
   O.type=new Uint8Array(N);O.known=new Uint8Array(N);O.shape=new Float32Array(4*N);O.np=new Float32Array(N);O.id=new Int32Array(N);pos=new Float64Array(3*N);inst=new Float32Array(3*N);vis=new Uint8Array(N)
   
@@ -424,13 +471,14 @@ async function load(){
   const img=await new Promise(f=>{const i=new Image;i.onload=()=>f(i);i.onerror=()=>f(null);i.src='data/land.png'})
   const id=n=>O.id.indexOf(n),find=f=>names.findIndex((n,k)=>f(n,k))
   const sl=find((n,k)=>n.startsWith('STARLINK')&&O.area[k]>55&&O.area[k]<70),frag=find((n,k)=>n.startsWith('FENGYUN 1C DEB')&&O.area[k]<.012&&O.area[k]>.006)
-  places=[['Low orbit',()=>{flyTo(-1,30000);syncZoom()}],['Everything, out to geostationary',()=>{flyTo(-1,150000);syncZoom()}],...[['Space Station (ISS)',id(25544)],['Tiangong station',id(48274)],['Hubble Space Telescope',id(20580)],['A Starlink satellite',sl],['A 10 cm piece of debris',frag]].filter(p=>p[1]>=0).map(([n,k])=>[n,()=>visit(k)])].map(([n,go])=>({n,go}))
-  $('go').innerHTML='<option value="" hidden>Selected object</option>'+places.map((p,i)=>`<option value="${i}">${p.n}</option>`).join('')+'<option value="rand">A random object</option>'
-  $('go').value='0'
+  places=[{n:'Low orbit',d:30000},{n:'Everything, out to geostationary',d:150000},...[['Space Station (ISS)',id(25544)],['Tiangong station',id(48274)],['Hubble Space Telescope',id(20580)],['A Starlink satellite',sl],['A 10 cm piece of debris',frag]].filter(p=>p[1]>=0).map(([n,k])=>({n,k})),{n:'A random object'}]
+  here=$('go').value=places[0].n
+  const kn=O.known.reduce((a,b)=>a+b,0),fmt=v=>(+v).toLocaleString('en-US');$('nk').textContent=fmt(kn);$('ne').textContent=fmt(N-kn);$('nd').textContent=fmt(info.dim);$('nr').textContent=fmt(info.rcs);$('nm').textContent=fmt(info.median)
+  $('day').textContent=new Date(T0).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
   initGL(img)
-  fetch('data/models.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>{loadModels(b);syncZoom();dirty=true}).catch(e=>{models=null;console.warn('No 3D models, drawing plain shapes instead',e)}) // only needed close up, so the page does not wait
+  fetch('data/models.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>{loadModels(b);syncZoom();dirty=true}).catch(e=>{models=null;console.warn('No 3D models, drawing plain shapes instead',e)}).then(openLink) // only needed close up, so the page does not wait
 }
-let last=0,lastR=0
+let last=0,lastR=-1e9 // so the first picture gets its numbers at once, however fast the page loads
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;if(speed){t+=dt*speed;dirty=true}
   if(dirty||cam.fly){dirty=false;propagate();place(now);project();draw();if(now-lastR>500){lastR=now;report()}else if(!speed)lastR=Math.min(lastR,now-300)}
@@ -438,6 +486,6 @@ function frame(now){
   requestAnimationFrame(frame)
 }
 if(!gl||!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))fail('This view needs WebGL 2, which this browser has turned off.')
-else load().then(()=>{const ro=new ResizeObserver(()=>{size();dirty=true});ro.observe($('stage'));size();setGain(1);syncZoom();divider();$('load').style.display='none';requestAnimationFrame(frame)}).catch(e=>{console.error(e);fail('Something went wrong while loading: '+e.message)})
+else load().then(()=>{const ro=new ResizeObserver(()=>{size();dirty=true});ro.observe($('stage'));size();setGain(1);syncZoom();divider();blot();$('load').style.display='none';requestAnimationFrame(frame)}).catch(e=>{console.error(e);fail('Something went wrong while loading: '+e.message)})
 }
 </script></body></html>

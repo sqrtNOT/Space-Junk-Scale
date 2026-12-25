@@ -15,7 +15,7 @@ g=lambda c:np.array([float(r[c]) for r in rows]); a,e,i,O,w,M=map(g,['a_km','ecc
 MU=398600.4418;RE=6378.137;J2=1.08262668e-3
 n0=np.sqrt(MU/a**3);c=np.cos(i);q=1.5*J2*(RE/(a*(1-e*e)))**2*n0
 n=n0  # the published mean motion already includes J2; adding it again drifts ~250 km/day
-T0=D.datetime(2026,12,24);now=D.datetime.now(D.UTC).replace(tzinfo=None)
+import re;T0=D.datetime.fromisoformat(re.search(r'epoch=([\d-]+)',open(sys.argv[2]).readline())[1]);now=D.datetime.now(D.UTC).replace(tzinfo=None)
 arr=SatrecArray(sats)
 for lab,when in[('at data time',T0),('now',now),('T0+3d',T0+D.timedelta(3)),('T0+14d',T0+D.timedelta(14))]:
     t=(when-T0).total_seconds();m=(M+n*t)%(2*np.pi);E=m+e*np.sin(m)

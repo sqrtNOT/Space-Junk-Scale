@@ -2,7 +2,7 @@
 
 Every tracked satellite, rocket stage and piece of debris around Earth, with each pixel shaded only by the area they really cover.
 
-Space junk maps usually draw each object as at least one pixel. With the whole Earth in view a pixel is about 40 km across, so a screw and a space station both look like a floating city. Here an object that covers a ten-millionth of a pixel lights it by a ten-millionth. At true brightness the sky around Earth is black, and the usual map turns out to overstate the area of what is up there by about 70 million times.
+Space junk maps usually draw each object as at least one pixel. With the whole Earth in view a pixel is tens of kilometres across, so a screw and a space station both look like a floating city. Here an object that covers a ten-millionth of a pixel lights it by a ten-millionth. At true brightness the sky around Earth is black. In the opening view on a 1440 × 900 screen, one-pixel dots overstate the area of small objects by about 50 million times. The number depends on pixel size, so it changes with your screen and zoom.
 
 **Live:** https://sqrtnot.github.io/Space-Junk-Scale/ - write-up on [my portfolio](https://sqrtnot.github.io/satellites-at-true-scale.html)
 
@@ -11,18 +11,21 @@ Space junk maps usually draw each object as at least one pixel. With the whole E
 - Drag the divider between the one-pixel-minimum map and true area.
 - Boost the brightness evenly until something shows, which keeps relative density right.
 - Zoom from geostationary orbit down to one spacecraft, drawn as a 3D model at its real size.
+- Search all 35,000 objects by name or catalogue number. The address bar then links to that object, for example [#20580](https://sqrtnot.github.io/Space-Junk-Scale/#20580) for Hubble.
 - Hide the objects whose position is estimated.
-- In "How it works", see how much of the sky everything in orbit would cover if it were all overhead, next to the Moon and to air traffic.
+- See how much of the sky everything in orbit would cover if it were all overhead, next to the Moon and to air traffic.
 
 ## How it works
 
 Each object is a few rectangles whose total area is its average cross-section. A WebGL 2 shader works out the exact overlap of each rectangle with each pixel and adds it to a floating-point buffer. There is no minimum size, and total light is conserved as objects move between pixels. Objects above about 8 pixels switch to a 3D model, scaled so that the area it covers, averaged over every direction, equals the object's catalogue area.
 
-Orbits are Kepler motion plus the steady drift caused by Earth's equatorial bulge (J2). Against SGP4, the standard model, the median error is about 11 km while the data is fresh and about 150 km after two weeks.
+Orbits are Kepler motion plus the steady drift caused by Earth's equatorial bulge (J2). Against SGP4, the standard model, the median error is about 11 km while the data is fresh and about 150 km after two weeks. About 3 in 100 are more than 100 km out even with fresh data.
 
 ## What is real and what is estimated
 
-- **Orbits:** 20,938 of 35,433 objects use published elements from 24 December 2026. For the rest the height, shape and tilt are real, but the position along the orbit is random.
+These counts are for the data of 24 December 2026.
+
+- **Orbits:** 20,938 of 35,433 objects use published elements. For the rest the height, shape and tilt are real, but the position along the orbit is random.
 - **Sizes:** about 23,000 objects have catalogued dimensions. About 9,000 pieces of debris are sized from radar cross-section with NASA's Size Estimation Model, and about 3,500 get the median for their type. The total should be right to within a factor of two.
 - **Not drawn:** debris too small to track. ESA's estimates put it at about 0.25% of the total area.
 - **Air traffic:** the number of airliners in the air (10,000) and their average size (340 m²) are rough estimates.
@@ -39,9 +42,20 @@ Then open http://localhost:8741.
 
 `node tests/check.mjs` runs the page's own orbit code and checks it against stored SGP4 positions, the Sun-synchronous turn rate, and the size data. `tests/check_against_sgp4.py` compares every published orbit and needs `numpy`, `sgp4` and the raw data below.
 
-## Rebuilding the data
+## The weekly data update
 
-Download these into one folder, then run the script (needs Pillow):
+The live site is the `gh-pages` branch: `main` plus the newest satellite data. `.github/workflows/pages.yml` publishes it on every push, and on Mondays it also fetches a fresh catalogue. The new data only goes live if the totals have changed by a believable amount and the page's own orbit code still agrees with SGP4. If anything fails, the site keeps the data it has. `main` itself is never changed, so the copy of the data there gets old.
+
+To run an update by hand, use "Run workflow" on the Publish action, or locally:
+
+```bash
+pip install pillow numpy sgp4
+python3 tools/update_data.py <download_dir>
+```
+
+## Rebuilding the data by hand
+
+`update_data.py` downloads these into one folder and builds from them. `build_data.py` does only the second part (needs Pillow):
 
 | Save as | From |
 |---|---|
@@ -51,10 +65,10 @@ Download these into one folder, then run the script (needs Pillow):
 | `land.json` | https://cdn.jsdelivr.net/npm/world-atlas@2.0.2/land-110m.json |
 
 ```bash
-python3 tools/build_data.py <download_dir> data
+python3 tools/build_data.py <download_dir> data 2026-12-24
 ```
 
-The orbits are moved to the date in `T0` at the top of the script. If you change it, change `T0` in `index.html` and rebuild `tests/sgp4_reference.json` too.
+The orbits are moved to that date, which is written into the first line of `objects.csv` for the page to read. `tests/sgp4_reference.json` must be from the same date, and `update_data.py` rebuilds both.
 
 ## The 3D models
 
@@ -69,6 +83,13 @@ python3 tools/models/build_models.py <python with bpy and sand3d>
 ```
 
 The programs run in a sandbox with no network, because they are model output. Dust 9B is released under CC BY-NC 4.0 (non-commercial).
+
+## Licence
+
+The code is under the [MIT licence](LICENSE). That doesn't cover the data or the models:
+
+- `data/objects.csv` is built from the sources below and keeps their terms. GCAT is CC BY 4.0, so credit Jonathan McDowell.
+- Most of `data/models.bin` and the programs in `tools/models/programs/` come from Dust 9B, which is CC BY-NC 4.0. Treat them as non-commercial.
 
 ## Sources
 
