@@ -78,7 +78,6 @@ form{grid-area:2/2;overflow:auto;align-content:start;grid-template-columns:minma
 <button type="button" class="vis" id="auto" aria-pressed="false">Boost until visible</button>
 <div class="row"><div class="seg" id="mode"><button type="button" data-v="split" aria-pressed="true">Compare</button><button type="button" data-v="true" aria-pressed="false">True area</button><button type="button" data-v="dots" aria-pressed="false">Dots</button></div>
 <div class="seg" id="types"><button type="button" data-t="0" aria-pressed="true">Satellites</button><button type="button" data-t="1" aria-pressed="true">Rocket stages</button><button type="button" data-t="2" aria-pressed="true">Debris</button></div>
-<button type="button" id="est" aria-pressed="true" title="Objects whose place along their orbit is not published">Estimated</button>
 <i></i><select id="speed" aria-label="Time speed"><option value="0">Paused</option><option value="1">Real time</option><option value="60" selected>60× speed</option><option value="600">600× speed</option></select></div>
 </form>
 <dialog id="dlg" aria-labelledby="dh"><div id="bar"><span id="dh">How it works</span><button type="button" id="close">Close</button></div>
@@ -96,7 +95,7 @@ form{grid-area:2/2;overflow:auto;align-content:start;grid-template-columns:minma
 <h2>What an empty picture doesn’t mean</h2>
 <p>Area shows how much material is up there, not how dangerous it is. Objects in low orbit cross paths at around 10 km/s, so each one sweeps a huge volume every year, and a 1 cm fragment can disable a satellite. In late 2026, in the busiest 25 km layer, about 450–475 km up, tracked objects average roughly 130 km apart.</p>
 <h2>What is measured and what is estimated</h2>
-<p>Orbits: <span id="nk">about 20,900</span> objects use published elements. Checked against SGP4, the standard satellite model, they typically land within about 11 km of where they should be, well under a pixel when the whole Earth is in view. About 3 in 100 are more than 100 km out. For the other <span id="ne">14,500</span>, mostly debris and dead hardware, the height, shape and tilt of the orbit are real, but where the object is along it is random; the “Estimated” button hides them. The data is from <span id="day">24 December 2026</span>. Positions drift as it ages, typically by about 150 km after two weeks, but heights hold up well.</p>
+<p>Orbits: <span id="nk">about 20,900</span> objects use published elements. Checked against SGP4, the standard satellite model, they typically land within about 11 km of where they should be, well under a pixel when the whole Earth is in view. About 3 in 100 are more than 100 km out. For the other <span id="ne">14,500</span>, mostly debris and dead hardware, the height, shape and tilt of the orbit are real, but where the object is along it is random. The data is from <span id="day">24 December 2026</span>. Positions drift as it ages, typically by about 150 km after two weeks, but heights hold up well.</p>
 <p>Sizes: <span id="nd">23,000</span> objects use catalogued dimensions, many of them marked as good to about 20 percent; <span id="nr">9,000</span> pieces, mostly debris, are sized from radar echoes with NASA’s Size Estimation Model, assuming a 70 cm radar wavelength; <span id="nm">3,500</span> have no size and get the median for their type. Areas are averaged over all orientations, so a flat panel counts as half its face. Expect the total to be right to within a factor of two, against an overstatement of millions.</p>
 <p>Planes: 10,000 in the air is an estimate from about 105,000 scheduled flights a day averaging 2 to 2.5 hours each; it leaves out small private aircraft. The average airliner is taken as 340 m² seen from below, from published dimensions and a fleet of roughly 60 percent narrowbody, 20 percent widebody and 20 percent regional. All are placed 10 km up.</p>
 <p>Drawing: below about 8 pixels every object counts as pure white. Closer in, it becomes a 3D model, sized so that the area it covers, averaged over every angle, matches the catalogue. Broadside it covers more, edge-on less. The ISS, Tiangong and Hubble have models of their own; everything else gets the closest of 13 types, seven of them kinds of wreckage, so the shape, colours and which way it is facing are illustrative. Real sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
@@ -111,7 +110,7 @@ const still=matchMedia('(prefers-reduced-motion:reduce)').matches
 const cv=$('c'),gl=cv.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false})
 const fail=m=>{$('load').hidden=false;$('load').style.display='grid';$('msg').textContent=m}
 let N=0,O={},names=[],pos,inst,vis,T0=0,t=0,speed=still?0:60
-const show=[1,1,1];let guess=true
+const show=[1,1,1]
 // ---------- camera
 const cam={target:-1,d:30000,yaw:-1.2,pitch:.35,fly:null,p:[0,0,0],R:[1,0,0],U:[0,1,0],B:[0,0,1]}
 let dragged=false,gain=1,auto=false,split=.5,mode='split',dirty=true,W=1,H=1,F=1
@@ -153,7 +152,7 @@ function propagate(){
     pos[3*k]=co*p-so*r;pos[3*k+1]=so*p+co*r;pos[3*k+2]=q*si[k]
   }
 }
-const shown=k=>show[O.type[k]]&&(guess||O.known[k])
+const shown=k=>show[O.type[k]]
 // camera space, 64-bit until the very end so a 10 cm object 5 m away stays put
 function project(){
   const[cx,cy,cz]=cam.p,[r0,r1,r2]=cam.R,[u0,u1,u2]=cam.U,[b0,b1,b2]=cam.B,cc=cx*cx+cy*cy+cz*cz;close=[]
@@ -328,7 +327,6 @@ $('auto').onclick=()=>setAuto(!auto)
 $('speed').value=speed;$('speed').onchange=e=>speed=+e.target.value
 $('mode').onclick=e=>{const b=e.target.closest('button');if(!b)return;mode=b.dataset.v;for(const x of $('mode').children)x.setAttribute('aria-pressed',x===b);divider()}
 $('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.t;show[i]^=1;b.setAttribute('aria-pressed',!!show[i]);dirty=true}
-$('est').onclick=()=>{guess=!guess;$('est').setAttribute('aria-pressed',guess);dirty=true}
 $('how').onclick=()=>{$('dlg').showModal();$('dlg').scrollTop=0;blot()};$('see').onclick=()=>{$('dlg').showModal();blot();$('skyh').scrollIntoView()};$('close').onclick=()=>$('dlg').close();$('f').onsubmit=e=>e.preventDefault()
 $('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()}
 // ---------- the "Go to" box: a list of places until you type, then a search. The chosen object's number goes in the address, so the link can be shared

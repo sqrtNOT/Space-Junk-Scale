@@ -12,7 +12,6 @@ Space junk maps usually draw each object as at least one pixel. With the whole E
 - Boost the brightness evenly until something shows, which keeps relative density right.
 - Zoom from geostationary orbit down to one spacecraft, drawn as a 3D model at its real size.
 - Search all 35,000 objects by name or catalogue number. The address bar then links to that object, for example [#20580](https://sqrtnot.github.io/Space-Junk-Scale/#20580) for Hubble.
-- Hide the objects whose position is estimated.
 - See how much of the sky everything in orbit would cover if it were all overhead, next to the Moon and to air traffic.
 
 ## How it works
