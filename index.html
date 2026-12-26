@@ -123,19 +123,22 @@ function basis(k,yaw,pitch){ // camera axes; around an object "up" points away f
   const B=m(cp*cy,cp*sy,sp),R=m(-sy,cy,0);return{B,R,U:cross(B,R)}
 }
 function flyTo(k,d,yaw=cam.yaw,pitch=cam.pitch){
-  const from={k:cam.target,d:cam.d,yaw:cam.yaw,pitch:cam.pitch}
+  const from={target:cam.target,d:cam.d,yaw:cam.yaw,pitch:cam.pitch,fly:cam.fly}
   cam.target=k;cam.d=d;if(!dragged){split=k<0?.5:.24;divider()}cam.yaw=yaw;cam.pitch=pitch;cam.fly=still?null:{from,s:performance.now(),ms:2600};dirty=true;note()
 }
-function place(now){
-  const b=basis(cam.target,cam.yaw,cam.pitch);let c=at(cam.target),d=cam.d
-  if(cam.fly){
-    const f=cam.fly,u=Math.min(1,(now-f.s)/f.ms),e=u*u*(3-2*u),a=basis(f.from.k,f.from.yaw,f.from.pitch),l0=Math.log(f.from.d),l1=Math.log(cam.d)
-    const near=f.from.d<3000&&cam.d<3000&&f.from.k!==cam.target,bump=near?Math.sin(Math.PI*e)*(Math.log(20000)-(l0+l1)/2):0
+function view(v,now){ // the point looked at, the distance and the axes; a flight cut short stays where it was when the next one began
+  const b=basis(v.target,v.yaw,v.pitch);let c=at(v.target),d=v.d
+  if(v.fly){
+    const f=v.fly,u=Math.min(1,(now-f.s)/f.ms),e=u*u*(3-2*u),a=view(f.from,f.s),l0=Math.log(a.d),l1=Math.log(v.d)
+    const near=a.d<3000&&v.d<3000&&f.from.target!==v.target,bump=near?Math.sin(Math.PI*e)*(Math.log(20000)-(l0+l1)/2):0
     d=Math.exp(l0+(l1-l0)*e+bump)
-    const w=near||Math.abs(l1-l0)<.05?1-e:(d-cam.d)/(f.from.d-cam.d),o=at(f.from.k);c=c.map((v,i)=>v+(o[i]-v)*w)
+    const w=near||Math.abs(l1-l0)<.05?1-e:(d-v.d)/(a.d-v.d);c=c.map((v,i)=>v+(a.c[i]-v)*w)
     b.B=norm(b.B.map((v,i)=>a.B[i]*(1-e)+v*e+1e-9));let r=b.R.map((v,i)=>a.R[i]*(1-e)+v*e+1e-9);const q=dot(r,b.B);b.R=norm(r.map((v,i)=>v-q*b.B[i]));b.U=cross(b.B,b.R)
-    if(u>=1)cam.fly=null
   }
+  return{c,d,...b}
+}
+function place(now){
+  const{c,d,...b}=view(cam,now);if(cam.fly&&now-cam.fly.s>=cam.fly.ms)cam.fly=null
   cam.p=c.map((v,i)=>v+b.B[i]*d);const h=Math.hypot(...cam.p);if(h<RE+20)cam.p=norm(cam.p).map(v=>v*(RE+20))
   Object.assign(cam,b)
 }
@@ -239,7 +242,7 @@ function loadModels(b){
 // satellites keep their wings level with Earth; stages and debris lie at a fixed random angle
 function axes(k){
   let X,Y,Z
-  if(O.type[k]===0){Z=norm(at(k));const o=O.raan[k]+O.dO[k]*t,s=Math.sin(O.inc[k]);X=norm([Math.sin(o)*s,-Math.cos(o)*s,Math.cos(O.inc[k])]);Y=cross(Z,X)}
+  if(O.type[k]===0){Z=norm(at(k));const o=O.raan[k]+O.dO[k]*t,s=Math.sin(O.inc[k]);X=norm([-Math.sin(o)*s,Math.cos(o)*s,-Math.cos(O.inc[k])]);Y=cross(Z,X)} // Y is the direction of flight
   else{const h=j=>{const v=Math.sin(O.id[k]*12.9898+j*78.233)*43758.5453;return v-Math.floor(v)},z=2*h(1)-1,a=TAU*h(2),r=Math.sqrt(1-z*z);Z=[r*Math.cos(a),r*Math.sin(a),z];const b=TAU*h(3);X=norm(cross(Z,Math.abs(z)<.9?[0,0,1]:[1,0,0]));Y=cross(Z,X);X=X.map((v,i)=>v*Math.cos(b)+Y[i]*Math.sin(b));Y=cross(Z,X)}
   return[X,Y,Z]
 }
@@ -311,7 +314,7 @@ function divider(){const w=$('stage').clientWidth;$('div').style.left=Math.min(w
 function setGain(g){gain=g;$('gain').value=Math.log10(g);const x=g<1.01?'True':big(g)+'×';$('go2').textContent=x;$('gnote').textContent=g<1.01?'everything at its real size':'brightened '+x+' so you can see it';dirty=true}
 const zr=()=>[Math.log(dMin()),Math.log(dMax)]
 function syncZoom(){const[a,b]=zr();$('zoom').value=1000*(1-(Math.log(cam.d)-a)/(b-a));$('zo').textContent=len(cam.d*.728)+' view'}
-function zoomTo(d){cam.fly=null;cam.d=Math.min(dMax,Math.max(dMin(),d));syncZoom();dirty=true}
+function zoomTo(d){cam.d=Math.min(dMax,Math.max(dMin(),d));syncZoom();dirty=true}
 $('zoom').oninput=e=>{const[a,b]=zr();zoomTo(Math.exp(a+(1-e.target.value/1000)*(b-a)))}
 $('gain').oninput=e=>setGain(10**+e.target.value)
 $('speed').value=speed;$('speed').onchange=e=>speed=+e.target.value
@@ -380,6 +383,7 @@ const JET=(()=>{ // half outline in metres, nose up, mirrored and scaled to exac
 const pct=q=>{const v=q/TAU*100,f=v.toFixed(Math.max(0,1-Math.floor(Math.log10(v))));return(f.includes('.')?f.replace(/\.?0+$/,''):f)+'%'}
 let sky=[]
 function blot(){ // everything overhead at once, each object at the height it has right now
+  if(!N)return // still loading: load() calls this again
   propagate();const sr=[0,0,0],m2=[0,0,0];let spread=0
   for(let k=0;k<N;k++){const d=Math.hypot(pos[3*k],pos[3*k+1],pos[3*k+2]),A=O.area[k],i=O.type[k];sr[i]+=A/((d-RE)*1000)**2;m2[i]+=A;spread+=A/(4*Math.PI*(d*1000)**2)}
   const tiny=(880+750)*sr[2]/m2[2] // debris too small to track, assumed to be as high as the tracked kind
