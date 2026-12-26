@@ -73,24 +73,28 @@ The orbits are moved to that date, which is written into the first line of `obje
 
 ## The 3D models
 
-`data/models.bin` holds 16 small meshes: seven kinds of debris, a rocket stage, five types of satellite, and the ISS, Tiangong and Hubble. Thirteen were written by [Dust 9B](https://huggingface.co/Sandflow/dust-research-v1-9b), a model that turns a text prompt into a short [Sand3D](https://github.com/Sandflow-ai/sand3d) program. Some of those programs have small fixes by hand, such as the gold foil on the debris corner. The ISS and Tiangong are written by hand from the stations' real dimensions, and so is the piece of rocket skin.
+`data/models.bin` holds 27 small meshes: 16 satellites and stations, four rocket stages and seven kinds of debris.
 
-The debris starts as intact parts: a solar wing, a body corner with its electronics, a dish, a thruster, a tank, a boom and a rocket's wall. `tools/models/damage.py` then tears, bends and crumples them, following the `damage` steps in `prompts.json`.
+The satellites, the stages and four kinds of debris are built in `tools/models/spacecraft.py` from published dimensions and photos of the real thing, using the shapes in `tools/models/kit.py`. The ISS, Tiangong, Hubble, both Starlink versions, OneWeb, the first Iridiums, ICEYE and the Kosmos-3M stage have their own model. Everything else gets the closest type, chosen by `pick()` in `index.html`. A stage or a television satellite is therefore typical of its kind, not exact.
 
-The prompts are in `tools/models/prompts.json` and the programs in `tools/models/programs/`. To rebuild the meshes from the programs, you need NumPy, Pillow, bubblewrap and a Python with `bpy` and `sand3d`:
+The other three kinds of debris, a body corner, a boom and a rocket's wall, are [Sand3D](https://github.com/Sandflow-ai/sand3d) programs in `tools/models/programs/`. The corner and the boom were written by [Dust 9B](https://huggingface.co/Sandflow/dust-research-v1-9b), a model that turns a text prompt into such a program. The prompts are in `tools/models/prompts.json`.
+
+All the debris starts as intact parts, which `tools/models/damage.py` then tears, bends and crumples.
+
+To rebuild the meshes, you need NumPy and Pillow:
 
 ```bash
-python3 tools/models/build_models.py <python with bpy and sand3d>
+python3 tools/models/build_models.py
 ```
 
-The programs run in a sandbox with no network, because they are model output. Dust 9B is released under CC BY-NC 4.0 (non-commercial).
+That keeps the three program-made parts as they are. To run their programs again, you also need bubblewrap and a Python with `bpy` and `sand3d`, given as an argument. They run in a sandbox with no network, because they are model output.
 
 ## Licence
 
 The code is under the [MIT licence](LICENSE). That doesn't cover the data or the models:
 
 - `data/objects.csv` is built from the sources below and keeps their terms. GCAT is CC BY 4.0, so credit Jonathan McDowell.
-- Most of `data/models.bin` and the programs in `tools/models/programs/` come from Dust 9B, which is CC BY-NC 4.0. Treat them as non-commercial.
+- Two of the 27 meshes in `data/models.bin` (`deb_corner` and `deb_truss`) and their programs in `tools/models/programs/` come from Dust 9B, which is CC BY-NC 4.0. Treat them as non-commercial.
 
 ## Sources
 

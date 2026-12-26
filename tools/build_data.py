@@ -40,7 +40,7 @@ for p in glob.glob(raw+'/gcat_satcat*.tsv'):
 PANEL={'Starlink':(8.1,2.8,1),'Starlink V2M':(25.6,4.1,2),'Starlink V2MO':(25.6,4.1,2),'Starlink V2MD':(25.6,4.1,2),'Starlink V3':(52,4.94,2),
  'BW3':(8,8,1),'BB Block-1':(8,8,1),'BB Block-2':(14.9,14.9,1)}
 BODY={'Starlink':(2.8,1.3,.2),'Starlink V2M':(4.1,2.7,.3),'Starlink V2MO':(4.1,2.7,.3),'Starlink V2MD':(7.4,2.7,.3),'Starlink V3':(7,3.5,.3)}
-WHOLE={25544:(4.5,78,104.5,14.2,2),48274:(4,42,51,5.6,2)}  # assembled stations, approximate
+WHOLE={25544:(4.5,78,104.5,18.6,2),48274:(4,42,51,5.6,2),20580:(4.1,12.5,5.24,2.42,2)}  # measured on the 3D models of the ISS, Tiangong and Hubble
 def shape(k,typ,rcs):
     """-> body w,h  panels total length, width (already averaged over tumbling), panel count, source"""
     if k in WHOLE: return (*WHOLE[k],'spec')

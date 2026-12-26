@@ -96,9 +96,9 @@ form{grid-area:2/2;overflow:auto;align-content:start;grid-template-columns:minma
 <p>Orbits: <span id="nk">about 20,900</span> objects use published orbits. The page typically places them within about 11 km of where SGP4, the standard satellite model, does, but about 3 in 100 are more than 100 km out. For the other <span id="ne">14,500</span>, mostly debris and dead hardware, the height, shape and tilt of the orbit are real, but where the object is along it is random. The data is from <span id="day">24 December 2026</span>. Two weeks away from that date, positions are typically about 150 km off, but heights hold up well.</p>
 <p>Sizes: <span id="nd">23,000</span> objects use catalogued dimensions; <span id="nr">9,000</span> pieces, mostly debris, are sized from radar echoes with NASA’s Size Estimation Model; <span id="nm">3,500</span> have no size and get the median for their type. Areas are averaged over all orientations. Expect the total to be right to within a factor of two, against an overstatement of millions.</p>
 <p>Planes: 10,000 in the air is an estimate from about 105,000 scheduled flights a day averaging 2 to 2.5 hours each. The average airliner is taken as 340 m² seen from below, 10 km up.</p>
-<p>Drawing: objects less than about 8 pixels across count as pure white. Closer in, they become 3D models whose area, averaged over every angle, matches the catalogue. The ISS, Tiangong and Hubble have their own; everything else gets the closest of 13 types, so shape, colours and direction are illustrative. Sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
+<p>Drawing: objects less than about 8 pixels across count as pure white. Closer in, they become 3D models whose area, averaged over every angle, matches the catalogue. The ISS, Tiangong and Hubble have their own; everything else gets the closest of 24 types built from photos and published sizes, so shape, colours and direction are typical, not exact. Sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
 <h2>Sources</h2>
-<p>Orbits from <a href="https://celestrak.org/">CelesTrak</a>. Dimensions from <a href="https://planet4589.org/space/gcat/">Jonathan McDowell’s General Catalog of Artificial Space Objects</a>. Starlink’s move to lower orbits from <a href="https://www.theregister.com/2026/01/02/starlink_lower_orbits/">The Register</a>. Radar size model from <a href="https://ntrs.nasa.gov/citations/20190028719">NASA/TP-2019-220302</a>. Small debris counts from <a href="https://www.sdo.esoc.esa.int/environment_report/Space_Environment_Report_latest.pdf">ESA’s Space Environment Report, September 2026</a>. Airliner fleet mix from <a href="https://www.iata.org/en/iata-repository/publications/economic-reports/the-global-commercial-aircraft-fleet/">IATA</a>. Coastlines from Natural Earth. Most 3D models generated with <a href="https://sandflow.ai/dust/">Dust 9B</a>.</p>
+<p>Orbits from <a href="https://celestrak.org/">CelesTrak</a>. Dimensions from <a href="https://planet4589.org/space/gcat/">Jonathan McDowell’s General Catalog of Artificial Space Objects</a>. Starlink’s move to lower orbits from <a href="https://www.theregister.com/2026/01/02/starlink_lower_orbits/">The Register</a>. Radar size model from <a href="https://ntrs.nasa.gov/citations/20190028719">NASA/TP-2019-220302</a>. Small debris counts from <a href="https://www.sdo.esoc.esa.int/environment_report/Space_Environment_Report_latest.pdf">ESA’s Space Environment Report, September 2026</a>. Airliner fleet mix from <a href="https://www.iata.org/en/iata-repository/publications/economic-reports/the-global-commercial-aircraft-fleet/">IATA</a>. Coastlines from Natural Earth. Two of the 27 3D models, a body corner and a boom, generated with <a href="https://sandflow.ai/dust/">Dust 9B</a>.</p>
 <p>Made by <a href="https://sqrtnot.github.io/">sqrtNOT</a>. More about how it was built on <a href="https://sqrtnot.github.io/satellites-at-true-scale.html">my portfolio</a>.</p>
 </dialog>
 <script>
@@ -191,18 +191,19 @@ void main(){vec3 v=rot*p*size;N=rot*n;K=pow(c.rgb,vec3(2.2));kind=c.a*3.;Q=p*ext
  gl_Position=vec4(V.xy*F/(res*.5),((range.y+range.x)*d-2.*range.x*range.y)/(range.y-range.x),d);}`
 const FM=`#version 300 es
 precision highp float;
-in vec3 N,V,K,Q;flat in float kind;uniform vec3 up;out vec4 o;      // kind: 0 paint, 1 bare metal, 2 gold foil, 3 solar cells
+in vec3 N,V,K,Q;flat in float kind;uniform vec3 up;out vec4 o;      // kind: 0 paint, 1 bare metal, 2 crinkled foil, 3 solar cells
 vec3 hash(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.xxy+p.yxx)*p.zyx);}
 vec3 facet(vec3 p){vec3 i=floor(p),b=vec3(0);float m=9.;           // crinkles: flat facets, each tilted its own way
  for(int k=0;k<27;k++){vec3 c=i+vec3(k%3,(k/3)%3,k/9)-1.,h=hash(c);vec3 d=c+h-p;float l=dot(d,d);if(l<m){m=l;b=h;}}return b*2.-1.;}
 vec3 sky(vec3 r,vec3 l){float s=max(dot(r,l),0.);                  // what a mirror up there would show: black sky, Earth, Sun
- return mix(vec3(.05,.055,.065),vec3(.30,.42,.50),smoothstep(.15,-.45,dot(r,up)))+vec3(1.,.96,.9)*(2.2*pow(s,60.)+.55*pow(s,6.));}
+ return mix(vec3(.035,.04,.05),vec3(.33,.40,.45),smoothstep(.15,-.45,dot(r,up)))+vec3(1.,.96,.9)*(2.2*pow(s,60.)+.6*pow(s,5.));}
 void main(){vec3 n=normalize(N)*(gl_FrontFacing?1.:-1.),e=normalize(-V),l=normalize(vec3(-.45,.65,.6));
- if(kind>1.5&&kind<2.5){float w=max(length(dFdx(Q)),length(dFdy(Q)));n=normalize(n+.42*facet(Q*16.)*(1.-smoothstep(.02,.06,w))+.22*facet(Q*41.+7.)*(1.-smoothstep(.008,.024,w)));}
+ if(kind>1.5&&kind<2.5){float w=max(length(dFdx(Q)),length(dFdy(Q)));vec3 q=Q+.02*sin(Q.yzx*17.);   // long creases running two ways, small ones between
+  n=normalize(n+(.40*facet(vec3(dot(q,vec3(.8,.5,.33))*12.,dot(q,vec3(-.6,.7,.4))*34.,dot(q,vec3(0,-.52,.85))*34.))+.34*facet(vec3(dot(q,vec3(.75,-.6,-.28))*15.+5.,dot(q,vec3(.6,.8,0))*40.,dot(q,vec3(.25,-.2,.95))*40.)))*(1.-smoothstep(.014,.045,w))+.16*facet(Q*70.+7.)*(1.-smoothstep(.005,.014,w)));}
  float k=max(dot(n,l),0.),f=max(dot(n,normalize(vec3(.8,-.2,.3))),0.),h=pow(max(dot(n,normalize(l+e)),0.),40.),rim=pow(1.-max(dot(n,e),0.),4.);
  vec3 m=sky(reflect(-e,n),l),d=K*(.13+.98*k+.2*f);
  if(!gl_FrontFacing){d*=.45;m*=.35;}                                 // inside of a torn shell
- o=vec4(kind<.5?d+.16*h*k+.10*rim*m:kind<1.5?.55*d+K*m*.95+.2*rim*m:kind<2.5?.38*d+K*m*1.7:d+(.10+.5*rim)*m,1);}`
+ o=vec4(kind<.5?d+.16*h*k+.10*rim*m:kind<1.5?.45*d+K*m*1.15+.2*rim*m:kind<2.5?.30*d+K*m*2.:d+(.10+.5*rim)*m,1);}`
 const VF=`#version 300 es
 void main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0,1);}`
 const FF=`#version 300 es
@@ -228,8 +229,17 @@ function initGL(img){
   tex=gl.createTexture();fbo=gl.createFramebuffer();msFb=gl.createFramebuffer();nearFb=gl.createFramebuffer();msC=gl.createRenderbuffer();msD=gl.createRenderbuffer()
   nearTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,nearTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
 }
-// which model stands in for which object: exact for three famous ones, the closest type for the rest
-const pick=(id,type,name,np)=>({25544:'iss',48274:'tiangong',20580:'hubble'})[id]||(type===1?'stage':type===2?['deb_wing','deb_corner','deb_skin','deb_dish','deb_truss','deb_thruster','deb_tank'][id%7]:name.startsWith('STARLINK')?(np>1?'sat_flat_wings':'sat_flat'):np>1?'sat_two_wings':np?'sat_flat':id<22000?'sat_drum':'sat_box')
+// which model stands in for which object: its own where there is one, otherwise the closest type
+function pick(k){
+  const id=O.id[k],n=names[k],np=O.np[k],a=O.a[k],w=O.shape[4*k],h=O.shape[4*k+1],is=r=>r.test(n),own={25544:'iss',48274:'tiangong',20580:'hubble'}[id]
+  if(own)return own
+  if(O.type[k]===2)return['deb_wing','deb_corner','deb_skin','deb_dish','deb_truss','deb_thruster','deb_tank'][id%7]
+  if(O.type[k]===1)return is(/^SL-8 /)?'stage_kosmos':is(/^H-2|CENTAUR|^DELTA 4|^ARIANE|^CZ-[35]/)?'stage_cryo':h<1.5*w?'stage_squat':'stage_long'
+  if(is(/^STARLINK/)||np===1&&(is(/^QIANFAN/)||id>59000&&is(/^USA/)))return np>1?'starlink_v2':'starlink'
+  if(np>1)return is(/^ONEWEB/)?'oneweb':is(/^IRIDIUM/)&&id<40000?'iridium':a>35000?'comsat':a>20000&&O.e[k]<.1?'navsat':'leo_broadband'
+  if(np)return is(/^ICEYE/)?'sar':'one_wing'
+  return id<22000?h>1.5*w?'drum_tall':'drum':O.area[k]<.35?'cubesat':'smallsat'
+}
 function loadModels(b){
   const n=new DataView(b).getUint32(0,true),M=JSON.parse(new TextDecoder().decode(new Uint8Array(b,4,n)));models={}
   for(const m of M){
@@ -237,7 +247,7 @@ function loadModels(b){
     for(const[l,t,w,c]of[[0,gl.SHORT,8,3],[1,gl.BYTE,4,3],[2,gl.UNSIGNED_BYTE,4,4]]){gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Uint8Array(b,o,m.verts*w),gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,c,t,true,w,0);o+=m.verts*w}
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint8Array(b,o,m.tris*6),gl.STATIC_DRAW);gl.bindVertexArray(null);models[m.name]={...m,vao:v}
   }
-  O.model=[];for(let k=0;k<N;k++)O.span[k]=2*models[O.model[k]=pick(O.id[k],O.type[k],names[k],O.np[k])].r*Math.sqrt(O.area[k])
+  O.model=[];for(let k=0;k<N;k++)O.span[k]=2*models[O.model[k]=pick(k)].r*Math.sqrt(O.area[k])
 }
 // satellites keep their wings level with Earth; stages and debris lie at a fixed random angle
 function axes(k){
@@ -469,7 +479,7 @@ async function load(){
   const kn=O.known.reduce((a,b)=>a+b,0),fmt=v=>(+v).toLocaleString('en-US');$('nk').textContent=fmt(kn);$('ne').textContent=fmt(N-kn);$('nd').textContent=fmt(info.dim);$('nr').textContent=fmt(info.rcs);$('nm').textContent=fmt(info.median)
   $('day').textContent=new Date(T0).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
   initGL(img)
-  fetch('data/models.bin').then(r=>{if(!r.ok)throw Error(r.status);return r.arrayBuffer()}).then(b=>{loadModels(b);syncZoom();dirty=true}).catch(e=>{models=null;console.warn('No 3D models, drawing plain shapes instead',e)}).then(openLink) // only needed close up, so the page does not wait
+  fetch('data/models.bin').then(r=>{if(!r.ok)throw Error(r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).then(b=>{loadModels(b);syncZoom();dirty=true}).catch(e=>{models=null;console.warn('No 3D models, drawing plain shapes instead',e)}).then(openLink) // only needed close up, so the page does not wait
 }
 let last=0,lastR=-1e9 // so the first picture gets its numbers at once, however fast the page loads
 function frame(now){

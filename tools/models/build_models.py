@@ -1,23 +1,30 @@
-"""Turn the programs in programs/ into data/models.bin, the small meshes the page draws up close.
+"""Make data/models.bin, the small meshes the page draws up close.
 
-usage: build_models.py <python with bpy and sand3d> [name ...]     (names: only re-run these programs)
-Needs numpy and Pillow, and bubblewrap (bwrap) for the sandbox. The programs came from prompts.json and Dust 9B.
+The spacecraft, the rocket stages and four kinds of debris are built in spacecraft.py. The other three kinds of debris
+are Sand3D programs in programs/, two of them written by Dust 9B from prompts.json.
+
+usage: build_models.py                                    rebuild, taking the three program-made parts from cache/ or the present models.bin
+       build_models.py <python with bpy and sand3d>       run their programs again first
+Needs numpy and Pillow, and bubblewrap (bwrap) for the sandbox the programs run in.
 
 Every mesh is scaled so that the area it covers, averaged over all directions, is exactly 1 m2. The page then
 scales it by the square root of the object's own average area, so a close-up covers the right amount on average.
-File: uint32 header length, JSON header, then per model positions (int16 x3 + pad), normals (int8 x3 + pad),
+File, gzipped: uint32 header length, JSON header, then per model positions (int16 x3 + pad), normals (int8 x3 + pad),
 colours and kind of surface (uint8 x4), triangle indices (uint16).
 """
-import json, pathlib, struct, subprocess, sys, tempfile
+import gzip, json, pathlib, struct, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
 import numpy as np
 from PIL import Image, ImageDraw
 from damage import damage
+from spacecraft import BUILD, DAMAGE
 
 HERE = pathlib.Path(__file__).resolve().parent
 CACHE = HERE / "cache"
 JOBS = {j["name"]: j for j in json.load(open(HERE / "prompts.json"))}
-ORDER = list(JOBS)
+HAND = {f.__name__: f for f in BUILD}
+ORDER = list(HAND) + list(JOBS)
+BIN = HERE.parent.parent / "data" / "models.bin"
 
 
 def run(py, name):
@@ -54,16 +61,19 @@ def silhouette(tris, d, px=2400):
 
 
 def pack(name):
-    z = np.load(CACHE / f"{name}.npz")
-    p, n, c, s = z["p"].astype(float), z["n"], z["c"], z["s"]
-    if "foil" not in JOBS[name].get("kinds", "foil"):               # orange solar wings are not foil
-        s = np.where(s == 2, 3, s)
-    if "damage" in JOBS[name]:
-        p, n, i = damage(p, n, np.arange(len(p)), JOBS[name]["damage"]); c, s = c[i], s[i]
+    if name in HAND:
+        p, n, c, s = HAND[name]().arrays(); steps = DAMAGE.get(name)
+    elif (CACHE / f"{name}.npz").exists():
+        z = np.load(CACHE / f"{name}.npz"); p, n, c, s = z["p"].astype(float), z["n"], z["c"], z["s"]; steps = JOBS[name].get("damage")
+    else:                                                           # not run on this machine: carry the finished mesh over
+        b = gzip.decompress(BIN.read_bytes()); k = struct.unpack("<I", b[:4])[0]; h = next(h for h in json.loads(b[4:4 + k]) if h["name"] == name)
+        at = 4 + k + h["at"]; return h, b[at:at + h["verts"] * 16 + (h["tris"] * 6 + 3) // 4 * 4], 0
+    if steps:
+        p, n, i = damage(p, n, np.arange(len(p)), steps); c, s = c[i], s[i]
     keep = np.linalg.norm(np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0]), axis=1) > 1e-9 * np.ptp(p) ** 2
     p, n, c, s = p[keep], n[keep], c[keep], s[keep]
     p -= (p.max((0, 1)) + p.min((0, 1))) / 2
-    p /= np.sqrt(np.mean([silhouette(p, d) for d in directions(100)]))
+    area = np.mean([silhouette(p, d) for d in directions(100)]); p /= np.sqrt(area)
     ext = float(np.abs(p).max())
     key = np.concatenate([np.round(p / ext * 32767).astype(np.int16).reshape(-1, 3),
                           np.round(n * 127).astype(np.int16).reshape(-1, 3),
@@ -75,23 +85,22 @@ def pack(name):
     blob = pad(v[:, :3], "<i2") + pad(v[:, 3:6], "i1") + v[:, 6:].astype("u1").tobytes() + idx.astype("<u2").tobytes()
     size = np.ptp(p.reshape(-1, 3), axis=0)
     return dict(name=name, verts=len(v), tris=len(p), ext=ext, r=float(np.linalg.norm(p, axis=2).max()),
-                size=[round(float(x), 3) for x in size]), blob + b"\0" * (-len(blob) % 4)
+                size=[round(float(x), 3) for x in size]), blob + b"\0" * (-len(blob) % 4), area
 
 
 if __name__ == "__main__":
     CACHE.mkdir(exist_ok=True)
-    todo = sys.argv[2:] or [n for n in ORDER if (HERE / "programs" / f"{n}.py").exists()]
+    todo = list(JOBS) if len(sys.argv) > 1 else []
     with ThreadPoolExecutor(6) as ex:
         for name, ok, msg in ex.map(lambda n: run(sys.argv[1], n), todo):
             print("ok  " if ok else "FAIL", name, msg)
-    have = [n for n in ORDER if (CACHE / f"{n}.npz").exists()]
     from multiprocessing import Pool
     with Pool(8) as pool:
-        done = pool.map(pack, have)
+        done = pool.map(pack, ORDER, 1)
     head, blobs, at = [], b"", 0
-    for h, b in done:
+    for h, b, area in done:
         h["at"] = at; at += len(b); head.append(h); blobs += b
-        print(f"{h['name']:14s} {h['tris']:6d} tris {h['verts']:6d} verts  size at 1 m2: {h['size']}")
+        print(f"{h['name']:14s} {h['tris']:6d} tris {h['verts']:6d} verts  covers {area:.4g} m2 on average as built")
     js = json.dumps(head, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
-    (HERE.parent.parent / "data" / "models.bin").write_bytes(struct.pack("<I", len(js)) + js + blobs)
-    print("models.bin", 4 + len(js) + len(blobs), "bytes")
+    out = gzip.compress(struct.pack("<I", len(js)) + js + blobs, 9, mtime=0); BIN.write_bytes(out)
+    print("models.bin", len(out), "bytes")
