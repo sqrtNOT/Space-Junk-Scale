@@ -2,14 +2,16 @@
 
 Every tracked satellite, rocket stage and piece of debris around Earth, with each pixel shaded only by the area they really cover.
 
-Space junk maps usually draw each object as at least one pixel. With the whole Earth in view a pixel is tens of kilometres across, so a screw and a space station both look like a floating city. Here an object that covers a ten-millionth of a pixel lights it by a ten-millionth. At true brightness the sky around Earth is black. In the opening view on a 1440 × 900 screen, one-pixel dots overstate the area of small objects by about 50 million times. The number depends on pixel size, so it changes with your screen and zoom.
+Space junk maps usually draw each object as at least one pixel. With the whole Earth in view a pixel is tens of kilometres across, so a screw and a space station both look like a floating city. Here an object that covers a ten-millionth of a pixel lights it by a ten-millionth. At true brightness the sky around Earth is black. In the opening view on a 1440 × 900 screen, one-pixel dots overstate the area by about 50 million times. The number depends on pixel size, so it changes with your screen and zoom.
 
 **Live:** https://sqrtnot.github.io/Space-Junk-Scale/ - write-up on [my portfolio](https://sqrtnot.github.io/satellites-at-true-scale.html)
 
 ## What you can do
 
-- Drag the divider between the one-pixel-minimum map and true area.
-- Boost the brightness evenly until something shows, which keeps relative density right.
+- Drag the divider between the usual map, faked with one dot per object, and the accurate one.
+- Raise the brightness evenly until something shows.
+- Show only satellites, rocket stages or debris.
+- Run time at up to 600× speed. "Real time" always returns to now.
 - Zoom from geostationary orbit down to one spacecraft, drawn as a 3D model at its real size.
 - Search all 35,000 objects by name or catalogue number. The address bar then links to that object, for example [#20580](https://sqrtnot.github.io/Space-Junk-Scale/#20580) for Hubble.
 - See how much of the sky everything in orbit would cover if it were all overhead, next to the Moon and to air traffic.
@@ -25,9 +27,9 @@ Orbits are Kepler motion plus the steady drift caused by Earth's equatorial bulg
 These counts are for the data of 24 December 2026.
 
 - **Orbits:** 20,938 of 35,433 objects use published elements. For the rest the height, shape and tilt are real, but the position along the orbit is random.
-- **Sizes:** about 23,000 objects have catalogued dimensions. About 9,000 pieces of debris are sized from radar cross-section with NASA's Size Estimation Model, and about 3,500 get the median for their type. The total should be right to within a factor of two.
+- **Sizes:** about 23,000 objects have catalogued dimensions. About 9,000 pieces of debris are sized from radar cross-section with NASA's Size Estimation Model, assuming a 70 cm radar wavelength, and about 3,500 get the median for their type. The total should be right to within a factor of two.
 - **Not drawn:** debris too small to track. ESA's estimates put it at about 0.25% of the total area.
-- **Air traffic:** the number of airliners in the air (10,000) and their average size (340 m²) are rough estimates.
+- **Air traffic:** the number of airliners in the air (10,000) and their average size (340 m²) are rough estimates. They come from about 105,000 scheduled flights a day averaging 2 to 2.5 hours, and a fleet of roughly 60 percent narrowbody, 20 percent widebody and 20 percent regional jets.
 
 ## Running locally
 
