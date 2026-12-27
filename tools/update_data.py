@@ -1,8 +1,9 @@
 """Fetch today's catalogue, rebuild data/objects.csv and the SGP4 reference the test uses, and refuse anything that looks wrong.
-usage: python3 tools/update_data.py <raw data dir> [--no-download]   (needs pillow, numpy and sgp4)
+usage: python3 tools/update_data.py <raw data dir> [--no-download]   (needs pillow, numpy, sgp4 and Node)
 GitHub runs this once a week (.github/workflows/pages.yml). Nothing in the project changes unless every check here passes."""
 import csv, glob, json, os, random, re, shutil, subprocess, sys, tempfile, time, urllib.request
 from datetime import datetime, timedelta, timezone
+from http.client import IncompleteRead
 from sgp4.api import Satrec, jday
 from sgp4 import omm
 
@@ -21,13 +22,14 @@ def fetch(name, url):
     for wait in (20, 60, None):
         try:
             with urllib.request.urlopen(urllib.request.Request(url, headers={'User-Agent': 'space-junk-scale data build'}), timeout=120) as r, open(f'{raw}/{name}', 'wb') as f:
-                shutil.copyfileobj(r, f)
+                f.write(r.read())   # unlike copyfileobj, this raises IncompleteRead if the connection drops partway
             break
-        except OSError as e:
+        except (OSError, IncompleteRead) as e:
             if wait is None: sys.exit(f'{name}: {e}')
             time.sleep(wait)
     with open(f'{raw}/{name}', 'rb') as f: first = f.read(200)
-    if name.startswith('gp_') and not first.startswith(b'OBJECT_NAME'): sys.exit(f'{name} is not an orbit list: {first[:120]!r}')
+    # a debris cloud that has all come down gets the second reply. It reads as a list with no rows, and the totals below still catch it if the main list is empty
+    if name.startswith('gp_') and not first.startswith((b'OBJECT_NAME', b'No GP data found')): sys.exit(f'{name} is not an orbit list: {first[:120]!r}')
 
 if '--no-download' not in sys.argv:
     for name, url in FILES.items(): fetch(name, url); time.sleep(1)   # one at a time, to go easy on free services
@@ -43,7 +45,7 @@ today = datetime.now(timezone.utc).strftime('%Y-%m-%d')
 subprocess.run([sys.executable, '-I', f'{HERE}/build_data.py', raw, tmp, today], check=True)
 old, new = load(live), load(f'{tmp}/objects.csv')
 
-# a week changes the totals by a percent or so; a missing or cut-off download changes them a lot
+# a week changes the totals by a percent or so; a missing or badly cut-off download changes them a lot
 weeks = max(1, (datetime.fromisoformat(today) - datetime.fromisoformat(old['day'])).days / 7)
 for what in ('objects', 'published', 'area'):
     change = new[what] / old[what] - 1
@@ -75,11 +77,14 @@ for k in keep:
 with open(f'{tmp}/ref.json', 'w') as f:
     json.dump({'about': 'SGP4 positions (TEME, km) at the epoch, 00:00 UTC, + seconds, from CelesTrak elements', 'epoch': today, 'seconds': seconds, 'km': km}, f, separators=(',', ':'))
 
-# try it with the page's own code, and put the old files back if that fails
-saved = {p: open(p, 'rb').read() for p in (live, ref_path)}
-shutil.copyfile(f'{tmp}/objects.csv', live); shutil.copyfile(f'{tmp}/ref.json', ref_path); shutil.rmtree(tmp)
-if subprocess.run(['node', f'{ROOT}/tests/check.mjs']).returncode:
-    for p, b in saved.items():
-        with open(p, 'wb') as f: f.write(b)
-    sys.exit('The new data failed the check, so the old data stays')
+# try it with the page's own code, and put the old files back unless that passes, also if Node is missing or the run is stopped
+saved = {p: open(p, 'rb').read() for p in (live, ref_path)}; passed = False
+try:
+    shutil.copyfile(f'{tmp}/objects.csv', live); shutil.copyfile(f'{tmp}/ref.json', ref_path); shutil.rmtree(tmp)
+    passed = subprocess.run(['node', f'{ROOT}/tests/check.mjs']).returncode == 0
+finally:
+    if not passed:
+        for p, b in saved.items():
+            with open(p, 'wb') as f: f.write(b)
+if not passed: sys.exit('The new data failed the check, so the old data stays')
 print('Updated to', today)

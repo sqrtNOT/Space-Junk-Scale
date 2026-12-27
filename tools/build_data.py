@@ -50,12 +50,14 @@ def shape(k,typ,rcs):
         if k==54153: D=2.0  # Skif-D: 20.0 in the source is a typo for a 160 kg satellite
         if L or D:
             L=L or D; D=D or L
+            dish=0
+            if S>max(L,D) and min(L,D)>9: dish=math.pi*L*D/8; L=D=4   # too wide for any rocket: this is the unfolded antenna, a flat disc on a body that went up in a 4 m fairing
             if bus in BODY: a,b,c=BODY[bus]; m=(a*b+b*c+a*c)/2; w,h=a,b
             elif sh.startswith('sphere') and '+' not in sh: m=math.pi*L*D/4; w,h=D,L
             elif 'box' in sh or 'pan' == sh: m=(2*D*D+4*L*D)/4; w,h=D,L
             elif sh.startswith('torus') or 'disk' in sh: m=math.pi*max(L,D)**2/8+L*D/4; w=h=max(L,D)
             else: m=(math.pi*D*L+math.pi*D*D/2)/4; w,h=D,L        # cylinder, cone, irregular
-            q=math.sqrt(m/(w*h)); w*=q; h*=q; pl=pw=n=0
+            m+=dish; q=math.sqrt(m/(w*h)); w*=q; h*=q; pl=pw=n=0
             if bus in PANEL: pl,pw,n=PANEL[bus]
             elif any(t in sh for t in('pan','wing','plate')) and S>max(L,D):
                 pl=S-max(L,D); pw=max(min(L,D),.5*max(L,D)); n=1 if ('+ pan' in sh or '+pan' in sh or 'plate' in sh) else 2
@@ -78,6 +80,7 @@ for r in csv.DictReader(open(raw+'/satcat_full.csv')):
         if not r['PERIOD']:
             if not g or num(g['Apogee'])<=0: skip+=1; continue
             ap,pe,i=num(g['Apogee']),num(g['Perigee']),num(g['Inc'])
+            if ap<400 and T0.year-num(r['LAUNCH_DATE'][:4])>10: skip+=1; continue  # a secret launch's first orbit, and nothing stays that low for ten years
         if pe<100 or ap>400000: skip+=1; continue
         a=RE+(ap+pe)/2; ec=(ap-pe)/2/a; i=math.radians(i); real=0
         O,w,M=(random.random()*2*math.pi for _ in range(3))
