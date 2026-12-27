@@ -366,7 +366,6 @@ $('go').onkeydown=e=>{
   else if(e.key==='Escape'&&open){e.preventDefault();shut();$('go').value=here}
 }
 const openLink=()=>{const m=location.hash.match(/^#(\d+)$/),k=m?O.id.indexOf(+m[1]):-1;if(k>=0&&k!==cam.target)visit(k)}
-addEventListener('hashchange',openLink)
 {let dn=null;const D=$('div');D.onpointerdown=e=>{D.setPointerCapture(e.pointerId);dn=1};D.onpointerup=D.onpointercancel=()=>dn=null
 const edge=22,snap=x=>{const w=$('stage').clientWidth;dragged=true;split=x<edge?0:x>w-edge?1:x/w;divider()} // close to an edge it goes all the way, and the handle stays in reach
 D.onpointermove=e=>{if(dn)snap(e.clientX-$('stage').getBoundingClientRect().left)}
@@ -479,7 +478,7 @@ async function load(){
   const kn=O.known.reduce((a,b)=>a+b,0),fmt=v=>(+v).toLocaleString('en-US');$('nk').textContent=fmt(kn);$('ne').textContent=fmt(N-kn);$('nd').textContent=fmt(info.dim);$('nr').textContent=fmt(info.rcs);$('nm').textContent=fmt(info.median)
   $('day').textContent=new Date(T0).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
   initGL(img)
-  fetch('data/models.bin').then(r=>{if(!r.ok)throw Error(r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).then(b=>{loadModels(b);syncZoom();dirty=true}).catch(e=>{models=null;console.warn('No 3D models, drawing plain shapes instead',e)}).then(openLink) // only needed close up, so the page does not wait
+  fetch('data/models.bin').then(r=>{if(!r.ok)throw Error(r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).then(b=>{loadModels(b);syncZoom();dirty=true}).catch(e=>{models=null;console.warn('No 3D models, drawing plain shapes instead',e)}).then(()=>{openLink();addEventListener('hashchange',openLink)}) // only needed close up, so the page does not wait
 }
 let last=0,lastR=-1e9 // so the first picture gets its numbers at once, however fast the page loads
 function frame(now){
