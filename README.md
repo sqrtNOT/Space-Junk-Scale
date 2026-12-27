@@ -26,7 +26,7 @@ Orbits are Kepler motion plus the steady drift caused by Earth's equatorial bulg
 
 These counts are for the data of 24 December 2026.
 
-- **Orbits:** 20,938 of 35,433 objects use published elements. For the rest the height, shape and tilt are real, but the position along the orbit is random.
+- **Orbits:** 20,938 of 35,433 objects use published elements. For the rest the height, shape and tilt are real, but which way the orbit faces, where its low point is and the position along it are random.
 - **Sizes:** about 23,000 objects have catalogued dimensions. About 9,000 pieces of debris are sized from radar cross-section with NASA's Size Estimation Model, assuming a 70 cm radar wavelength, and about 3,500 get the median for their type. The total should be right to within a factor of two.
 - **Not drawn:** debris too small to track. ESA's estimates put it at about 0.25% of the total area.
 - **Air traffic:** the number of airliners in the air (10,000) and their average size (340 m²) are rough estimates. They come from about 105,000 scheduled flights a day averaging 2 to 2.5 hours, and a fleet of roughly 60 percent narrowbody, 20 percent widebody and 20 percent regional jets.
@@ -47,7 +47,7 @@ Then open http://localhost:8741.
 
 The live site is the `gh-pages` branch: `main` plus the newest satellite data. `.github/workflows/pages.yml` publishes it on every push, and on Mondays it also fetches a fresh catalogue. The new data only goes live if the totals have changed by a believable amount and the page's own orbit code still agrees with SGP4. If anything fails, the site keeps the data it has. `main` itself is never changed, so the copy of the data there gets old.
 
-To run an update by hand, use "Run workflow" on the Publish action, or locally:
+To run an update by hand, use "Run workflow" on the Publish action, or locally (needs Node for the check):
 
 ```bash
 pip install pillow numpy sgp4
@@ -75,7 +75,7 @@ The orbits are moved to that date, which is written into the first line of `obje
 
 `data/models.bin` holds 27 small meshes: 16 satellites and stations, four rocket stages and seven kinds of debris.
 
-The satellites, the stages and four kinds of debris are built in `tools/models/spacecraft.py` from published dimensions and photos of the real thing, using the shapes in `tools/models/kit.py`. The ISS, Tiangong, Hubble, both Starlink versions, OneWeb, the first Iridiums, ICEYE and the Kosmos-3M stage have their own model. Everything else gets the closest type, chosen by `pick()` in `index.html`. A stage or a television satellite is therefore typical of its kind, not exact.
+The satellites, the stages and four kinds of debris are built in `tools/models/spacecraft.py` from published dimensions and photos of the real thing, using the shapes in `tools/models/kit.py`. The ISS, Tiangong, Hubble, both Starlink versions, OneWeb, the first Iridiums, ICEYE and the Kosmos-3M stage have their own model. Every other satellite and stage gets the closest type, chosen by `pick()` in `index.html`. A stage or a television satellite is therefore typical of its kind, not exact. A piece of debris gets one of the seven kinds at random, whatever its name or real shape.
 
 The other three kinds of debris, a body corner, a boom and a rocket's wall, are [Sand3D](https://github.com/Sandflow-ai/sand3d) programs in `tools/models/programs/`. The corner and the boom were written by [Dust 9B](https://huggingface.co/Sandflow/dust-research-v1-9b), a model that turns a text prompt into such a program. The prompts are in `tools/models/prompts.json`.
 

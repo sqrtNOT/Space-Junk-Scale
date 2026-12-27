@@ -91,12 +91,12 @@ form{grid-area:2/2;overflow:auto;align-content:start;grid-template-columns:minma
 <p>Seen from above there are curved edges too. A satellite never goes further north or south than the tilt of its orbit, and it lingers near that limit, so Starlinks bunch up around 43° and 53° latitude.</p>
 <p style="margin:16px 0 0"><b>Tracked objects at each height</b></p><svg id="bands" role="img"></svg><p id="bandkey"><i style="background:#6ea3dc"></i>Published orbit <i style="background:#456690"></i>Place along orbit estimated <span id="bandtip"></span></p>
 <h2>What an empty picture doesn’t mean</h2>
-<p>Area shows how much material is up there, not how dangerous it is. Objects in low orbit cross paths at around 10 km/s, so each one sweeps a huge volume every year, and a 1 cm fragment can disable a satellite. In late 2026, in the busiest 25 km layer, about 450–475 km up, tracked objects average roughly 130 km apart.</p>
+<p>Area shows how much material is up there, not how dangerous it is. Objects in low orbit cross paths at around 10 km/s, so each one sweeps a huge volume every year, and a 1 cm fragment can disable a satellite. In late 2026, in the busiest 25 km layer, about 460–485 km up, tracked objects average roughly 115 km apart.</p>
 <h2>What is measured and what is estimated</h2>
-<p>Orbits: <span id="nk">about 20,900</span> objects use published orbits. The page typically places them within about 11 km of where SGP4, the standard satellite model, does, but about 3 in 100 are more than 100 km out. For the other <span id="ne">14,500</span>, mostly debris and dead hardware, the height, shape and tilt of the orbit are real, but where the object is along it is random. The data is from <span id="day">24 December 2026</span>. Two weeks away from that date, positions are typically about 150 km off, but heights hold up well.</p>
+<p>Orbits: <span id="nk">about 20,900</span> objects use published orbits. The page typically places them within about 11 km of where SGP4, the standard satellite model, does, but about 3 in 100 are more than 100 km out. For the other <span id="ne">14,500</span>, mostly debris and dead hardware, the height, shape and tilt of the orbit are real, but which way it faces, where its low point is and where the object is along it are random. The data is from <span id="day">24 December 2026</span>. Two weeks away from that date, positions are typically about 150 km off, but heights hold up well.</p>
 <p>Sizes: <span id="nd">23,000</span> objects use catalogued dimensions; <span id="nr">9,000</span> pieces, mostly debris, are sized from radar echoes with NASA’s Size Estimation Model; <span id="nm">3,500</span> have no size and get the median for their type. Areas are averaged over all orientations. Expect the total to be right to within a factor of two, against an overstatement of millions.</p>
 <p>Planes: 10,000 in the air is an estimate from about 105,000 scheduled flights a day averaging 2 to 2.5 hours each. The average airliner is taken as 340 m² seen from below, 10 km up.</p>
-<p>Drawing: objects less than about 8 pixels across count as pure white. Closer in, they become 3D models whose area, averaged over every angle, matches the catalogue. The ISS, Tiangong and Hubble have their own; everything else gets the closest of 24 types built from photos and published sizes, so shape, colours and direction are typical, not exact. Sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
+<p>Drawing: objects less than about 8 pixels across count as pure white. Closer in, they become 3D models whose area, averaged over every angle, matches the catalogue. The ISS, Tiangong and Hubble have their own; other satellites and rocket stages get the closest of 17 types built from photos and published sizes, so shape, colours and direction are typical, not exact. Debris gets one of seven broken parts at random, whatever its real shape. Sunlight and shadow are ignored, and Earth is dimmed so it doesn’t compete.</p>
 <h2>Sources</h2>
 <p>Orbits from <a href="https://celestrak.org/">CelesTrak</a>. Dimensions from <a href="https://planet4589.org/space/gcat/">Jonathan McDowell’s General Catalog of Artificial Space Objects</a>. Starlink’s move to lower orbits from <a href="https://www.theregister.com/2026/01/02/starlink_lower_orbits/">The Register</a>. Radar size model from <a href="https://ntrs.nasa.gov/citations/20190028719">NASA/TP-2019-220302</a>. Small debris counts from <a href="https://www.sdo.esoc.esa.int/environment_report/Space_Environment_Report_latest.pdf">ESA’s Space Environment Report, September 2026</a>. Airliner fleet mix from <a href="https://www.iata.org/en/iata-repository/publications/economic-reports/the-global-commercial-aircraft-fleet/">IATA</a>. Coastlines from Natural Earth. Two of the 27 3D models, a body corner and a boom, generated with <a href="https://sandflow.ai/dust/">Dust 9B</a>.</p>
 <p>Made by <a href="https://sqrtnot.github.io/">sqrtNOT</a>. More about how it was built on <a href="https://sqrtnot.github.io/satellites-at-true-scale.html">my portfolio</a>.</p>
@@ -132,8 +132,9 @@ function view(v,now){ // the point looked at, the distance and the axes; a fligh
     const f=v.fly,u=Math.min(1,(now-f.s)/f.ms),e=u*u*(3-2*u),a=view(f.from,f.s),l0=Math.log(a.d),l1=Math.log(v.d)
     const near=a.d<3000&&v.d<3000&&f.from.target!==v.target,bump=near?Math.sin(Math.PI*e)*(Math.log(20000)-(l0+l1)/2):0
     d=Math.exp(l0+(l1-l0)*e+bump)
-    const w=near||Math.abs(l1-l0)<.05?1-e:(d-v.d)/(a.d-v.d);c=c.map((v,i)=>v+(a.c[i]-v)*w)
-    b.B=norm(b.B.map((v,i)=>a.B[i]*(1-e)+v*e+1e-9));let r=b.R.map((v,i)=>a.R[i]*(1-e)+v*e+1e-9);const q=dot(r,b.B);b.R=norm(r.map((v,i)=>v-q*b.B[i]));b.U=cross(b.B,b.R)
+    const p=Math.min(1,Math.max(0,(e-.35)/.3)),w=near?1-p*p*(3-2*p):Math.abs(l1-l0)<.05?1-e:(d-v.d)/(a.d-v.d);c=c.map((v,i)=>v+(a.c[i]-v)*w) // cross over and turn only while high up, or the way there leads through the ground
+    const n=[a.R,a.U,a.B].map((v,i)=>cross(v,[b.R,b.U,b.B][i])).reduce((p,q)=>p.map((v,i)=>v+q[i])),h=Math.atan2(Math.hypot(...n),dot(a.R,b.R)+dot(a.U,b.U)+dot(a.B,b.B)-1)*(1-w),x=norm(n) // one steady turn from the old axes to the new
+    const spin=v=>{const y=cross(x,v),q=dot(x,v)*(1-Math.cos(h));return v.map((u,i)=>u*Math.cos(h)+y[i]*Math.sin(h)+x[i]*q)};b.B=spin(a.B);b.R=spin(a.R);b.U=cross(b.B,b.R)
   }
   return{c,d,...b}
 }
@@ -219,7 +220,7 @@ void main(){vec2 p=gl_FragCoord.xy-res*.5;vec3 v=normalize(R*p.x+U*p.y-B*F),e=ve
  if(m.a>0.){float k=min(m.a*gain,1.);c=mix(c,m.rgb/m.a,k);}    // models on top, same on both sides
  o=vec4(mix(c*12.92,1.055*pow(max(c,vec3(1e-9)),vec3(1./2.4))-.055,step(.0031308,c)),1);}`
 const prog=(v,f)=>{const p=gl.createProgram();for(const[y,s]of[[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const h=gl.createShader(y);gl.shaderSource(h,s);gl.compileShader(h);if(!gl.getShaderParameter(h,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(h));gl.attachShader(p,h)}gl.linkProgram(p);const u={};for(let i=gl.getProgramParameter(p,gl.ACTIVE_UNIFORMS);i--;){const n=gl.getActiveUniform(p,i).name;u[n]=gl.getUniformLocation(p,n)}return{p,u}}
-let P1,P2,P3,vao,ib,tex,fbo,landTex,nearTex,nearFb,msFb,msC,msD,msSize='',models=null,close=[]
+let P1,P2,P3,vao,ib,tex,fbo,landTex,nearTex,nearFb,msFb,msC,msD,msSize='',models=null,meshes=null,close=[]
 function initGL(img){
   P1=prog(VS,FS);P2=prog(VF,FF);P3=prog(VM,FM);vao=gl.createVertexArray();gl.bindVertexArray(vao)
   const buf=(l,n,data,div,use)=>{const b=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,b);gl.bufferData(gl.ARRAY_BUFFER,data,use||gl.STATIC_DRAW);gl.enableVertexAttribArray(l);gl.vertexAttribPointer(l,n,gl.FLOAT,false,0,0);gl.vertexAttribDivisor(l,div);return b}
@@ -229,7 +230,7 @@ function initGL(img){
   tex=gl.createTexture();fbo=gl.createFramebuffer();msFb=gl.createFramebuffer();nearFb=gl.createFramebuffer();msC=gl.createRenderbuffer();msD=gl.createRenderbuffer()
   nearTex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,nearTex);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST)
 }
-// which model stands in for which object: its own where there is one, otherwise the closest type
+// which model stands in for which object: its own where there is one, otherwise the closest type; debris gets any of seven, by its number
 function pick(k){
   const id=O.id[k],n=names[k],np=O.np[k],a=O.a[k],w=O.shape[4*k],h=O.shape[4*k+1],is=r=>r.test(n),own={25544:'iss',48274:'tiangong',20580:'hubble'}[id]
   if(own)return own
@@ -278,8 +279,8 @@ function drawModels(){
   gl.disable(gl.DEPTH_TEST);gl.bindVertexArray(null)
   gl.bindFramebuffer(gl.READ_FRAMEBUFFER,msFb);gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,nearFb);gl.blitFramebuffer(0,0,W,H,0,0,W,H,gl.COLOR_BUFFER_BIT,gl.NEAREST)
 }
-function size(){
-  const r=$('stage').getBoundingClientRect(),q=Math.min(devicePixelRatio||1,3);W=cv.width=Math.max(1,Math.round(r.width*q));H=cv.height=Math.max(1,Math.round(r.height*q));F=Math.min(W,H)/2/Math.tan(Math.PI/9)
+function size(){ // edges are rounded, not lengths, because that is how the browser places the canvas on the screen's pixels
+  const r=$('stage').getBoundingClientRect(),q=Math.min(devicePixelRatio||1,3);W=cv.width=Math.max(1,Math.round(r.right*q)-Math.round(r.left*q));H=cv.height=Math.max(1,Math.round(r.bottom*q)-Math.round(r.top*q));F=Math.min(W,H)/2/Math.tan(Math.PI/9)
   gl.bindTexture(gl.TEXTURE_2D,tex);gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,W,H,0,gl.RGBA,gl.HALF_FLOAT,null);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST)
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);dirty=true;divider()
 }
@@ -313,9 +314,9 @@ const clock=new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'n
 function when(){const q=clock.format(T0+t*1000);if($('when').textContent!==q)$('when').textContent=q}
 function note(){
   const k=cam.target,px='Each pixel is '+len(cam.d/F)+' across';if(k<0){const q=px+' at the distance of Earth’s centre.';if($('note').textContent!==q)$('note').textContent=q;return}
-  const[x,y,z]=at(k);let near=' Its place along the orbit is simulated.'
+  const[x,y,z]=at(k);let near=' The direction of its orbit and its place along it are simulated.'
   if(O.known[k]){let best=1/0;for(let j=0;j<N;j++)if(j!==k&&O.known[j]){const d=(pos[3*j]-x)**2+(pos[3*j+1]-y)**2+(pos[3*j+2]-z)**2;if(d<best)best=d} // simulated places say nothing about who is near
-    near=` Nearest object with a known position: about ${len(Math.sqrt(best))} away.`}
+    best=Math.sqrt(best);near=` Nearest object with a known position: ${best<10?'within about 10 km':`about ${len(best)} away`}.`} // positions are good to about 11 km, so nothing finer
   const b=document.createElement('b');b.textContent=names[k]
   $('note').replaceChildren(b,`${m2(O.area[k])} on average, ${len(Math.hypot(x,y,z)-RE)} up.${near} ${px}.`)
 }
@@ -323,14 +324,17 @@ function note(){
 function divider(){const w=$('stage').clientWidth;$('div').style.left=Math.min(w-22,Math.max(22,split*w))+'px';$('div').classList.toggle('end',split===0||split===1);$('div').setAttribute('aria-valuenow',Math.round(split*100));$('tl').hidden=split===0;$('tr').hidden=split===1;dirty=true}
 function setGain(g){gain=g;$('gain').value=Math.log10(g);const x=g<1.01?'True':big(g)+'×';$('go2').textContent=x;$('gnote').textContent=g<1.01?'everything at its real size':'brightened '+x+' so you can see it';dirty=true}
 const zr=()=>[Math.log(dMin()),Math.log(dMax)]
-function syncZoom(){const[a,b]=zr();$('zoom').value=1000*(1-(Math.log(cam.d)-a)/(b-a));$('zo').textContent=len(cam.d*.728)+' view'}
+const wide=()=>{const d=cam.d,s=d*Math.sin(Math.PI/9);return cam.target<0&&s<RE?2*Math.sin(Math.PI/9)*(d*Math.cos(Math.PI/9)-Math.sqrt(RE*RE-s*s)):d*.728} // how much the picture spans: of the ground, once that fills it
+function syncZoom(){const[a,b]=zr();$('zoom').value=1000*(1-(Math.log(cam.d)-a)/(b-a));$('zo').textContent=len(wide())+' view'}
 function zoomTo(d){cam.d=Math.min(dMax,Math.max(dMin(),d));syncZoom();dirty=true}
 $('zoom').oninput=e=>{const[a,b]=zr();zoomTo(Math.exp(a+(1-e.target.value/1000)*(b-a)))}
 $('gain').oninput=e=>setGain(10**+e.target.value)
 $('speed').value=speed;$('speed').onchange=e=>speed=+e.target.value
 $('types').onclick=e=>{const b=e.target.closest('button');if(!b)return;const i=b.dataset.t;show[i]^=1;b.setAttribute('aria-pressed',!!show[i]);dirty=true}
 $('how').onclick=()=>{$('dlg').showModal();$('dlg').scrollTop=0;blot()};$('see').onclick=()=>{$('dlg').showModal();blot();$('skyh').scrollIntoView()};$('close').onclick=()=>$('dlg').close();$('f').onsubmit=e=>e.preventDefault()
-$('dlg').onclick=e=>{if(e.target===$('dlg'))$('dlg').close()}
+let off=false // a click on the dark area around the panel closes it. The padding, the gaps and a drag out of the text also report the dialog as their target, so the press has to start outside
+$('dlg').onpointerdown=e=>{const r=$('dlg').getBoundingClientRect();off=e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom}
+$('dlg').onclick=e=>{if(off&&e.target===$('dlg'))$('dlg').close()}
 // ---------- the "Go to" box: a list of places until you type, then a search. The chosen object's number goes in the address, so the link can be shared
 let places=[],hits=[],hit=-1,here=''
 const arrive=n=>{here=$('go').value=n;history.replaceState(null,'',cam.target<0?location.pathname+location.search:'#'+O.id[cam.target])}
@@ -365,22 +369,23 @@ $('go').onkeydown=e=>{
   else if(e.key==='Enter'){e.preventDefault();if(open&&hits[hit]){const p=hits[hit];$('go').blur();goTo(p)}}
   else if(e.key==='Escape'&&open){e.preventDefault();shut();$('go').value=here}
 }
-const openLink=()=>{const m=location.hash.match(/^#(\d+)$/),k=m?O.id.indexOf(+m[1]):-1;if(k>=0&&k!==cam.target)visit(k)}
-{let dn=null;const D=$('div');D.onpointerdown=e=>{D.setPointerCapture(e.pointerId);dn=1};D.onpointerup=D.onpointercancel=()=>dn=null
-const edge=22,snap=x=>{const w=$('stage').clientWidth;dragged=true;split=x<edge?0:x>w-edge?1:x/w;divider()} // close to an edge it goes all the way, and the handle stays in reach
-D.onpointermove=e=>{if(dn)snap(e.clientX-$('stage').getBoundingClientRect().left)}
-D.onkeydown=e=>{const w=$('stage').clientWidth,s=Math.max(edge+1,w*.03),x={ArrowLeft:split*w-s,ArrowRight:split*w+s,Home:0,End:w}[e.key];if(x!==undefined){snap(x);e.preventDefault()}}}
-const pt=new Map();let moved=0,pinch=0
-cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);if(pt.size===1)moved=0;pinch=0}
+const openLink=()=>{const m=location.hash.match(/^#(\d+)$/),k=m?O.id.indexOf(+m[1]):-1;if(k>=0&&k!==cam.target)visit(k);else if(k<0&&cam.target>=0)goTo(places[0])} // no object in the address, for example after Back: the opening view
+const D=$('div'),edge=22,snap=x=>{const w=$('stage').clientWidth;dragged=true;split=x<edge?0:x>w-edge?1:x/w;divider()} // close to an edge it goes all the way, and the handle stays in reach
+D.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const w=$('stage').clientWidth,s=Math.max(edge+1,w*.03),x={ArrowLeft:split*w-s,ArrowRight:split*w+s,Home:0,End:w}[e.key];if(x!==undefined){snap(x);e.preventDefault()}}
+const pt=new Map();let moved=0,pinch=0,slide=false // slide: one finger is moving the divider
+const covered=(x,y)=>{const a=new Uint8Array(4);if(close.length){gl.bindFramebuffer(gl.FRAMEBUFFER,nearFb);gl.readPixels(Math.floor(x+W/2),Math.ceil(y+H/2)-1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,a)}return a[3]>0} // is a 3D model drawn here?
+cv.onpointerdown=D.onpointerdown=e=>{if(e.button)return;e.currentTarget.setPointerCapture(e.pointerId);pt.set(e.pointerId,[e.clientX,e.clientY]);moved=pt.size>1?1/0:0;pinch=0;slide=pt.size===1&&e.currentTarget===D} // main button only, and a second finger means it is not a tap
 const turn=(dx,dy)=>{cam.yaw-=dx*.006;cam.pitch=Math.min(1.55,Math.max(cam.target<0?-1.55:-.25,cam.pitch+dy*.006));dirty=true}
-cv.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pt.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy)
-  if(pt.size===2){const[a,b]=[...pt.values()],l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomTo(cam.d*pinch/l);pinch=l}else turn(dx,dy)}
+cv.onpointermove=D.onpointermove=e=>{const o=pt.get(e.pointerId);if(!o)return;const dx=e.clientX-o[0],dy=e.clientY-o[1];pt.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy)
+  if(pt.size===2){const[a,b]=[...pt.values()],l=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoomTo(cam.d*pinch/l);pinch=l}else if(slide)snap(e.clientX-$('stage').getBoundingClientRect().left);else turn(dx,dy)}
 cv.onpointerup=e=>{if(pt.size===1&&moved<5){const r=cv.getBoundingClientRect(),q=W/r.width,x=(e.clientX-r.left)*q-W/2,y=H/2-(e.clientY-r.top)*q;let b=-1,m=(14*q)**2
   const lit=k=>inst[3*k]+W/2<split*W||O.area[k]*inst[3*k+2]**2*gain>.005 // on the accurate side, only what is bright enough to see
-  for(let k=0;k<N;k++)if(vis[k]&&lit(k)){const d=(inst[3*k]-x)**2+(inst[3*k+1]-y)**2;if(d<m){m=d;b=k}}if(b>=0&&b!==cam.target)visit(b)}pt.delete(e.pointerId);pinch=0}
-cv.onpointercancel=e=>{pt.delete(e.pointerId);pinch=0}
-cv.addEventListener('wheel',e=>{e.preventDefault();zoomTo(cam.d*Math.exp(Math.max(-60,Math.min(60,e.deltaY*(e.deltaMode?30:1)))*.003))},{passive:false})
-cv.onkeydown=e=>{const a={ArrowLeft:[12,0],ArrowRight:[-12,0],ArrowUp:[0,12],ArrowDown:[0,-12]}[e.key];if(a)turn(...a);else if(e.key==='+'||e.key==='=')zoomTo(cam.d/1.25);else if(e.key==='-')zoomTo(cam.d*1.25);else return;e.preventDefault()}
+  if(covered(x,y)){m=1;for(const[k]of close){const d=Math.hypot(inst[3*k]-x,inst[3*k+1]-y)/(O.span[k]*.5*inst[3*k+2]);if(d<m){m=d;b=k}}} // a click on a model picks that model
+  else for(let k=0;k<N;k++)if(vis[k]&&lit(k)){const d=(inst[3*k]-x)**2+(inst[3*k+1]-y)**2;if(d<m&&(close.some(c=>c[0]===k)||!covered(inst[3*k],inst[3*k+1]))){m=d;b=k}} // and hides what is behind it
+  if(b>=0&&b!==cam.target)visit(b)}pt.delete(e.pointerId);pinch=0}
+cv.onpointercancel=D.onpointerup=D.onpointercancel=e=>{pt.delete(e.pointerId);pinch=0}
+for(const c of[cv,D])c.addEventListener('wheel',e=>{e.preventDefault();zoomTo(cam.d*Math.exp(Math.max(-60,Math.min(60,e.deltaY*(e.deltaMode?30:1)))*.003))},{passive:false})
+cv.onkeydown=e=>{if(e.ctrlKey||e.metaKey||e.altKey)return;const a={ArrowLeft:[12,0],ArrowRight:[-12,0],ArrowUp:[0,12],ArrowDown:[0,-12]}[e.key];if(a)turn(...a);else if(e.key==='+'||e.key==='=')zoomTo(cam.d/1.25);else if(e.key==='-')zoomTo(cam.d*1.25);else return;e.preventDefault()}
 // ---------- the sky graphic: an equal-area disc, so area on screen = share of the sky
 const MOON=Math.PI*(.5181/2*Math.PI/180)**2 // steradians
 const AIR={n:10000,m2:340,h:10000,one:270} // airliners aloft, mean area seen from below, height in m, area of one A320-size jet
@@ -478,16 +483,21 @@ async function load(){
   const kn=O.known.reduce((a,b)=>a+b,0),fmt=v=>(+v).toLocaleString('en-US');$('nk').textContent=fmt(kn);$('ne').textContent=fmt(N-kn);$('nd').textContent=fmt(info.dim);$('nr').textContent=fmt(info.rcs);$('nm').textContent=fmt(info.median)
   $('day').textContent=new Date(T0).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'})
   initGL(img)
-  fetch('data/models.bin').then(r=>{if(!r.ok)throw Error(r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).then(b=>{loadModels(b);syncZoom();dirty=true}).catch(e=>{models=null;console.warn('No 3D models, drawing plain shapes instead',e)}).then(()=>{openLink();addEventListener('hashchange',openLink)}) // only needed close up, so the page does not wait
+  // the browser can take the graphics away, for instance after a driver reset. Everything on the card is gone then, so build it again
+  cv.addEventListener('webglcontextlost',e=>{e.preventDefault();fail('The browser stopped the graphics. If the picture doesn’t come back, reload the page.')})
+  cv.addEventListener('webglcontextrestored',()=>{gl.getExtension('EXT_color_buffer_float')||gl.getExtension('EXT_color_buffer_half_float');initGL(img);if(meshes)loadModels(meshes);msSize='';blank=null;size();$('load').style.display='none'})
+  fetch('data/models.bin').then(r=>{if(!r.ok)throw Error(r.status);return new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()}).then(b=>{loadModels(meshes=b);syncZoom();dirty=true}).catch(e=>{models=null;console.warn('No 3D models, drawing plain shapes instead',e)}).then(()=>{openLink();addEventListener('hashchange',openLink)}) // only needed close up, so the page does not wait
 }
+let resized=false // resizing clears the canvas, so it waits for the next frame, which draws straight after
 let last=0,lastR=-1e9 // so the first picture gets its numbers at once, however fast the page loads
 function frame(now){
   const dt=Math.min(.1,(now-last)/1000);last=now;if(speed){t=speed===1?(Date.now()-T0)/1000:t+dt*speed;dirty=true} // real time is the real time, even after running ahead
+  if(resized){resized=false;size()}
   if(dirty||cam.fly){dirty=false;when();propagate();place(now);project();draw();if(now-lastR>500){lastR=now;report()}else if(!speed)lastR=Math.min(lastR,now-300)}
   else if(lastR&&now-lastR>500){lastR=0;report()}
   requestAnimationFrame(frame)
 }
 if(!gl||!gl.getExtension('EXT_color_buffer_float')&&!gl.getExtension('EXT_color_buffer_half_float'))fail('This view needs WebGL 2, which this browser has turned off.')
-else load().then(()=>{const ro=new ResizeObserver(()=>{size();dirty=true});ro.observe($('stage'));size();setGain(1);syncZoom();divider();blot();$('load').style.display='none';requestAnimationFrame(frame)}).catch(e=>{console.error(e);fail('Something went wrong while loading: '+e.message)})
+else load().then(()=>{const ro=new ResizeObserver(()=>resized=true);ro.observe($('stage'));size();setGain(1);syncZoom();divider();blot();$('load').style.display='none';requestAnimationFrame(frame)}).catch(e=>{console.error(e);fail('Something went wrong while loading: '+e.message)})
 }
 </script></body></html>
